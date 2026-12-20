@@ -1,0 +1,34 @@
+@model UserRolesModel
+@{ ViewBag.Title = "Изменить роли"; }
+<section class="panel editor role-editor">
+    <h1>Роли пользователя «@Model.UserName»</h1>
+    @using (Html.BeginForm("Edit", "Users", new { id = Model.Id }, FormMethod.Post, new { @class = "fields" }))
+    {
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="previous" value="@Model.RoleList" />
+        <p>Отметьте одну или несколько ролей. Чтобы снять роль, уберите отметку.</p>
+        @Html.ValidationSummary(true)
+        <fieldset>
+            <legend>Доступ к библиотеке</legend>
+            @foreach (var role in UserRolesModel.All)
+            {
+                <label>
+                    <input type="checkbox" name="roles" value="@role" checked="@Model.Roles.Contains(role)" />
+                    <span>
+                        @UserRolesModel.Caption(role)
+                        <small>
+                            @if (role == "Reader") { <text>Скачивает книги, оценивает файлы и видит свои скачивания.</text> }
+                            else if (role == "Librarian") { <text>Имеет права читателя и управляет книгами и файлами.</text> }
+                            else { <text>Имеет все права библиотекаря и назначает роли пользователям.</text> }
+                        </small>
+                    </span>
+                </label>
+            }
+        </fieldset>
+        <p class="role-note">Новые права вступят в силу при следующем запросе. Чтобы увидеть изменения, достаточно обновить страницу.</p>
+        <div class="buttons">
+            <button type="submit" class="button">Сохранить</button>
+            @Html.ActionLink("Отмена", "Index", null, new { @class = "button light" })
+        </div>
+    }
+</section>

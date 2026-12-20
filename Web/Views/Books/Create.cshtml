@@ -1,0 +1,8 @@
+@model Book
+@{
+    ViewBag.Title = "Добавление книги";
+}
+<section class="panel editor">
+    <h1>Добавление книги</h1>
+    @Html.Partial("_Form", Model)
+</section>

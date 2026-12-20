@@ -1,0 +1,16 @@
+@model Book
+@if (Model.CoverImage != null && Model.CoverImage.Length > 0)
+{
+    var type = Model.CoverImage[0] == 137 ? "image/png" : "image/jpeg";
+    var source = "data:" + type + ";base64," + Convert.ToBase64String(Model.CoverImage);
+    <span class="cover art" aria-hidden="true">
+        <img src="@source" alt="" />
+    </span>
+}
+else
+{
+    <span class="cover plain" aria-hidden="true">
+        <span>@Model.Title</span>
+        <b>@System.Globalization.StringInfo.GetNextTextElement(Model.Title.Trim())</b>
+    </span>
+}

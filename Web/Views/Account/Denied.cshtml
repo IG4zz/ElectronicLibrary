@@ -1,0 +1,10 @@
+@{ ViewBag.Title = "Доступ запрещён"; }
+<section class="panel editor account">
+    <h1>Доступ запрещён</h1>
+    <p>@((string)ViewContext.RouteData.Values["controller"] == "Users"
+        ? "Управлять пользователями может только администратор."
+        : "У вас нет прав на это действие.")</p>
+    <div class="buttons">
+        @Html.ActionLink("Открыть каталог", "Index", "Books", null, new { @class = "button" })
+    </div>
+</section>

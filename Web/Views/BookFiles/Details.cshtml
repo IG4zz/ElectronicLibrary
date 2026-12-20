@@ -1,0 +1,55 @@
+@model BookFileInfo
+@{ ViewBag.Title = "Сведения о файле"; }
+<section class="panel editor">
+    <h1>Сведения о файле</h1>
+    <h2>@Model.FileName</h2>
+    <dl>
+        <dt>Книга</dt>
+        <dd>@Html.ActionLink(Model.BookTitle, "Details", "Books", new { id = Model.BookId }, new { @class = "files-link" })</dd>
+        <dt>Автор</dt><dd>@Model.Author</dd>
+        <dt>Формат</dt><dd>@Model.FileType</dd>
+        <dt>Размер</dt><dd>@BookFileInfo.Size(Model.FileSize) (@Model.FileSize байт)</dd>
+        <dt>Дата загрузки</dt><dd>@Model.UploadedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</dd>
+        <dt>Средний рейтинг</dt><dd>@Model.RatingText</dd>
+        <dt>Количество оценок</dt><dd>@Model.RatingCount</dd>
+        <dt>Скачиваний</dt><dd>@Model.DownloadCount</dd>
+    </dl>
+    @if (User.IsInRole("Reader") || User.IsInRole("Librarian") || User.IsInRole("Admin"))
+    {
+        int? mine = ViewBag.MyRating;
+        using (Html.BeginForm("Rate", "BookFiles", new { id = Model.Id }, FormMethod.Post, new { @class = "vote" }))
+        {
+            @Html.AntiForgeryToken()
+            <fieldset>
+                <legend>Ваша оценка — @(mine.HasValue ? mine + " из 5" : "не выставлена")</legend>
+                <div class="stars">
+                    @for (int i = 1; i <= 5; i++)
+                    {
+                        <label title="@i из 5">
+                            <input type="radio" name="value" value="@i" checked="@(mine == i)" required aria-label="@i из 5" />
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 6.5 7 1-5 5 1.2 7L12 18l-6.2 3.5 1.2-7-5-5 7-1z"/></svg>
+                        </label>
+                    }
+                </div>
+            </fieldset>
+            <button type="submit" class="button light">@(mine.HasValue ? "Изменить оценку" : "Оценить")</button>
+            if (TempData["RatingError"] != null)
+            {
+                <p class="field-validation-error" role="alert">@TempData["RatingError"]</p>
+            }
+        }
+    }
+    <div class="buttons">
+        @{ ViewBag.DownloadButton = true; }
+        @Html.Partial("_Download", Model.Id)
+        @if (User.IsInRole("Librarian") || User.IsInRole("Admin"))
+        {
+            @Html.ActionLink("Редактировать", "Edit", new { id = Model.Id }, new { @class = "button light" })
+            if (!Model.HasActivity)
+            {
+                @Html.ActionLink("Удалить", "Delete", new { id = Model.Id }, new { @class = "button light danger" })
+            }
+        }
+        @Html.ActionLink("Все файлы", "Index", null, new { @class = "files-link" })
+    </div>
+</section>

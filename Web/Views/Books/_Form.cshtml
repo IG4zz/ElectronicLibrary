@@ -1,0 +1,62 @@
+@model Book
+@{
+    bool editing = Model.Id != 0;
+}
+@using (Html.BeginForm(editing ? "Edit" : "Create", "Books", new { id = editing ? (int?)Model.Id : null }, FormMethod.Post, new { @class = "fields", enctype = "multipart/form-data" }))
+{
+    @Html.AntiForgeryToken()
+    @Html.ValidationSummary(true)
+    <div>
+        @Html.LabelFor(m => m.Title)
+        @Html.EditorFor(m => m.Title, new { htmlAttributes = new { maxlength = 160 } })
+        @Html.ValidationMessageFor(m => m.Title)
+    </div>
+    <div>
+        @Html.LabelFor(m => m.Author)
+        @Html.EditorFor(m => m.Author, new { htmlAttributes = new { maxlength = 100 } })
+        @Html.ValidationMessageFor(m => m.Author)
+    </div>
+    <div class="pair">
+        <div>
+            @Html.LabelFor(m => m.Genre)
+            @Html.EditorFor(m => m.Genre, new { htmlAttributes = new { maxlength = 60 } })
+            @Html.ValidationMessageFor(m => m.Genre)
+        </div>
+        <div>
+            @Html.LabelFor(m => m.Year)
+            @Html.TextBoxFor(m => m.Year, new { inputmode = "numeric", maxlength = 4 })
+            @Html.ValidationMessageFor(m => m.Year)
+        </div>
+    </div>
+    <div class="pair edition">
+        <div>
+            @Html.LabelFor(m => m.Publisher) <span class="hint">Необязательно</span>
+            @Html.TextBoxFor(m => m.Publisher, new { maxlength = 100 })
+            @Html.ValidationMessageFor(m => m.Publisher)
+        </div>
+        <div>
+            @Html.LabelFor(m => m.Isbn) <span class="hint">Необязательно</span>
+            @Html.TextBoxFor(m => m.Isbn, new { maxlength = 20 })
+            @Html.ValidationMessageFor(m => m.Isbn)
+        </div>
+    </div>
+    <div>
+        <label for="coverFile">Обложка</label> <span class="hint">JPEG или PNG, до 1 МБ</span>
+        <input type="file" id="coverFile" name="coverFile" accept="image/jpeg,image/png" />
+        @Html.ValidationMessage("coverFile")
+        @if (editing && Model.CoverImage != null)
+        {
+            <label class="remove-cover">@Html.CheckBox("removeCover") Удалить текущую обложку</label>
+        }
+    </div>
+    <div>
+        @Html.LabelFor(m => m.Description) <span class="hint">Необязательно</span>
+        @Html.TextAreaFor(m => m.Description, new { rows = 4, maxlength = 2000 })
+        @Html.ValidationMessageFor(m => m.Description)
+    </div>
+    <div class="buttons">
+        <button class="button" type="submit">@(editing ? "Сохранить изменения" : "Добавить книгу")</button>
+        @Html.ActionLink("Отмена", editing ? "Details" : "Index",
+            editing ? new { id = Model.Id } : null, new { @class = "button light" })
+    </div>
+}

@@ -1,0 +1,25 @@
+@model BookFile
+@{ ViewBag.Title = "Удаление файла"; }
+<section class="panel editor">
+    <h1>Удалить файл?</h1>
+    <div class="preview">
+        <div><h2>@Model.FileName</h2>@Model.Book.Title · @Model.FileType · @BookFileInfo.Size(Model.FileSize)</div>
+    </div>
+    @if (ViewBag.ProtectedFile == true)
+    {
+        <p>Удаление недоступно. Файл уже оценивали или скачивали.</p>
+        <div class="buttons">@Html.ActionLink("Вернуться к файлу", "Details", new { id = Model.Id }, new { @class = "button" })</div>
+    }
+    else
+    {
+        <p>Книга и остальные файлы сохранятся. Отменить удаление будет нельзя.</p>
+        using (Html.BeginForm("Delete", "BookFiles", new { id = Model.Id }, FormMethod.Post))
+        {
+            @Html.AntiForgeryToken()
+            <div class="buttons">
+                <button type="submit" class="button red">Удалить файл</button>
+                @Html.ActionLink("Отмена", "Details", new { id = Model.Id }, new { @class = "button light" })
+            </div>
+        }
+    }
+</section>

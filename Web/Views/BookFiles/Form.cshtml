@@ -1,0 +1,41 @@
+@model BookUpload
+@{
+    int id = ViewBag.FileId;
+    bool edit = id != 0;
+    ViewBag.Title = edit ? "Редактирование файла" : "Добавление файла";
+}
+<section class="panel editor">
+    <h1>@ViewBag.Title</h1>
+    @using (Html.BeginForm(edit ? "Edit" : "Create", "BookFiles", new { id = edit ? (int?)id : null },
+        FormMethod.Post, new { @class = "fields", enctype = "multipart/form-data" }))
+    {
+        @Html.AntiForgeryToken()
+        <div>
+            @Html.LabelFor(m => m.BookId)
+            @Html.DropDownListFor(m => m.BookId, (SelectList)ViewBag.Books, "Выберите книгу")
+            @Html.ValidationMessageFor(m => m.BookId)
+        </div>
+        if (ViewBag.ProtectedFile == true)
+        {
+            <p>Файл <strong>@ViewBag.FileName</strong> уже оценивали или скачивали. Его можно перенести к другой книге. Новую версию добавьте отдельным файлом.</p>
+            @Html.ValidationMessageFor(m => m.Upload)
+        }
+        else
+        {
+            if (edit)
+            {
+                <p>Текущий файл — <strong>@ViewBag.FileName</strong>. Чтобы изменить только книгу, оставьте поле файла пустым.</p>
+            }
+            <div>
+                <label for="Upload">@(edit ? "Заменить файл" : "Файл книги")</label>
+                <span class="hint">PDF, EPUB, FB2 или TXT (UTF-8), до 10 МБ</span>
+                <input id="Upload" name="Upload" type="file" accept=".pdf,.epub,.fb2,.txt" />
+                @Html.ValidationMessageFor(m => m.Upload)
+            </div>
+        }
+        <div class="buttons">
+            <button type="submit" class="button">@(edit ? "Сохранить изменения" : "Добавить файл")</button>
+            @Html.ActionLink("Отмена", edit ? "Details" : "Index", new { id = edit ? (int?)id : null }, new { @class = "button light" })
+        </div>
+    }
+</section>

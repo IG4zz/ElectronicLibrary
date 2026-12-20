@@ -1,0 +1,12 @@
+@model int
+@{
+    string style = ViewBag.DownloadButton == true ? "button" : "download";
+}
+@if (User.IsInRole("Reader") || User.IsInRole("Librarian") || User.IsInRole("Admin"))
+{
+    @Html.ActionLink("Скачать", "Download", "BookFiles", new { id = Model }, new { @class = style })
+}
+else if (!Request.IsAuthenticated)
+{
+    @Html.ActionLink("Войти для скачивания", "Login", "Account", new { returnUrl = Request.RawUrl }, new { @class = style })
+}

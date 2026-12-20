@@ -1,0 +1,45 @@
+@model Book
+@{
+    ViewBag.Title = Model.Title;
+}
+<article class="panel detail">
+    <div class="shelf tone@(Model.Cover)">@Html.Partial("_Cover", Model)</div>
+    <div class="info">
+        <h1>@Html.DisplayFor(m => m.Title)</h1>
+        <p class="author">@Html.DisplayFor(m => m.Author)</p>
+        <dl>
+            <dt>Жанр</dt><dd>@Html.DisplayFor(m => m.Genre)</dd>
+            <dt>Год публикации</dt><dd>@Html.DisplayFor(m => m.Year)</dd>
+            @if (!String.IsNullOrWhiteSpace(Model.Publisher))
+            {
+                <dt>Издательство</dt><dd>@Model.Publisher</dd>
+            }
+            @if (!String.IsNullOrWhiteSpace(Model.Isbn))
+            {
+                <dt>ISBN издания</dt><dd>@Model.Isbn</dd>
+            }
+        </dl>
+        @if (!String.IsNullOrWhiteSpace(Model.Description))
+        {
+            <h2>Аннотация</h2>
+            <p class="description">@Html.DisplayFor(m => m.Description)</p>
+        }
+        @if (User.IsInRole("Librarian") || User.IsInRole("Admin"))
+        {
+            <div class="buttons">
+                @Html.ActionLink("Редактировать", "Edit", new { id = Model.Id }, new { @class = "button" })
+                @Html.ActionLink("Удалить", "Delete", new { id = Model.Id }, new { @class = "button light danger" })
+            </div>
+        }
+    </div>
+</article>
+<section class="book-files">
+    <div class="catalog-head">
+        <h2>Файлы книги</h2>
+        @if (User.IsInRole("Librarian") || User.IsInRole("Admin"))
+        {
+            @Html.ActionLink("Добавить файл", "Create", "BookFiles", new { bookId = Model.Id }, new { @class = "button" })
+        }
+    </div>
+    @Html.Partial("~/Views/BookFiles/_List.cshtml", (IEnumerable<BookFileInfo>)ViewBag.Files)
+</section>

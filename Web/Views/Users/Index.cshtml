@@ -1,0 +1,36 @@
+@model List<UserRolesModel>
+@{ ViewBag.Title = "Управление пользователями"; }
+<div class="catalog-head">
+    <h1>Управление пользователями <span class="count">@Model.Count</span></h1>
+</div>
+<div class="panel table-wrap">
+    <table class="users">
+        <thead>
+            <tr><th>Имя пользователя</th><th>Назначенные роли</th><th>Действие</th></tr>
+        </thead>
+        <tbody>
+        @foreach (var account in Model)
+        {
+            <tr>
+                <td>
+                    <strong>@account.UserName</strong>
+                    @if (account.UserName == User.Identity.Name) { <span class="hint">Это вы</span> }
+                </td>
+                <td>
+                    @foreach (var role in UserRolesModel.All)
+                    {
+                        if (account.Roles.Contains(role))
+                        {
+                            <span class="file-type">@UserRolesModel.Caption(role)</span>
+                        }
+                    }
+                </td>
+                <td>
+                    @Html.ActionLink("Изменить роли", "Edit", new { id = account.Id },
+                        new { @class = "files-link", aria_label = "Изменить роли для " + account.UserName })
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

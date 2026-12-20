@@ -1,0 +1,44 @@
+@model IEnumerable<BookFileInfo>
+@if (!Model.Any())
+{
+    <div class="panel no-files">Файлов пока нет.</div>
+}
+else
+{
+    <div class="panel table-wrap">
+        <table class="files">
+            <thead>
+                <tr><th>Название</th><th>Формат</th><th>Размер</th><th>Дата загрузки</th><th>Действия</th></tr>
+            </thead>
+            <tbody>
+            @foreach (var file in Model)
+            {
+                <tr>
+                    <td>
+                        @Html.ActionLink(file.FileName, "Details", "BookFiles", new { id = file.Id }, new { @class = "row-title" })
+                        <span class="file-stats">@file.RatingText@(file.RatingCount == 0 ? "" : " из 5 · Оценок " + file.RatingCount) · Скачиваний @file.DownloadCount</span>
+                        @if (ViewBag.Files == null)
+                        {
+                            @Html.ActionLink(file.BookTitle, "Details", "Books", new { id = file.BookId }, new { @class = "book-caption" })
+                        }
+                    </td>
+                    <td><span class="file-type">@file.FileType</span></td>
+                    <td>@BookFileInfo.Size(file.FileSize)</td>
+                    <td>@file.UploadedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</td>
+                    <td class="row-actions">
+                        @Html.Partial("~/Views/BookFiles/_Download.cshtml", file.Id)
+                        @if (User.IsInRole("Librarian") || User.IsInRole("Admin"))
+                        {
+                            @Html.ActionLink("Изменить", "Edit", "BookFiles", new { id = file.Id }, null)
+                            if (!file.HasActivity)
+                            {
+                                @Html.ActionLink("Удалить", "Delete", "BookFiles", new { id = file.Id }, new { @class = "danger" })
+                            }
+                        }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+}

@@ -1,0 +1,8 @@
+@{
+    ViewBag.Title = ViewBag.Error != null ? "Некорректный запрос" :
+        (Response.StatusCode == 400 ? "Неверный номер книги" : "Книга не найдена");
+}
+<section class="panel empty">
+    <h1>@ViewBag.Title</h1>
+    <p>@(ViewBag.Error ?? "Проверьте адрес или выберите книгу в каталоге.")</p>
+</section>

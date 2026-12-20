@@ -1,0 +1,28 @@
+@model LoginModel
+@{
+    ViewBag.Title = "Вход";
+    var returnUrl = Request.QueryString["returnUrl"];
+}
+<section class="panel editor account">
+    <h1>Вход</h1>
+    @using (Html.BeginForm("Login", "Account", new { returnUrl }, FormMethod.Post, new { @class = "fields" }))
+    {
+        @Html.AntiForgeryToken()
+        @Html.ValidationSummary(true)
+        <div>
+            @Html.LabelFor(m => m.UserName)
+            @Html.TextBoxFor(m => m.UserName, new { autocomplete = "username", maxlength = 32 })
+            @Html.ValidationMessageFor(m => m.UserName)
+        </div>
+        <div>
+            @Html.LabelFor(m => m.Password)
+            @Html.PasswordFor(m => m.Password, new { autocomplete = "current-password", maxlength = 128 })
+            @Html.ValidationMessageFor(m => m.Password)
+        </div>
+        <label class="remove-cover">@Html.CheckBox("rememberMe") Запомнить меня</label>
+        <div class="buttons">
+            <button type="submit" class="button">Войти</button>
+            @Html.ActionLink("Регистрация", "Register", new { returnUrl }, new { @class = "files-link" })
+        </div>
+    }
+</section>

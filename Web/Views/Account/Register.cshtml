@@ -1,0 +1,34 @@
+@model RegisterModel
+@{
+    ViewBag.Title = "Регистрация";
+    var returnUrl = Request.QueryString["returnUrl"];
+}
+<section class="panel editor account">
+    <h1>Регистрация</h1>
+    @using (Html.BeginForm("Register", "Account", new { returnUrl }, FormMethod.Post, new { @class = "fields" }))
+    {
+        @Html.AntiForgeryToken()
+        @Html.ValidationSummary(true)
+        <div>
+            @Html.LabelFor(m => m.UserName)
+            <span class="hint">От 3 до 32 символов</span>
+            @Html.TextBoxFor(m => m.UserName, new { autocomplete = "username", maxlength = 32 })
+            @Html.ValidationMessageFor(m => m.UserName)
+        </div>
+        <div>
+            @Html.LabelFor(m => m.Password)
+            <span class="hint">От 8 до 128 символов</span>
+            @Html.PasswordFor(m => m.Password, new { autocomplete = "new-password", maxlength = 128 })
+            @Html.ValidationMessageFor(m => m.Password)
+        </div>
+        <div>
+            @Html.LabelFor(m => m.ConfirmPassword)
+            @Html.PasswordFor(m => m.ConfirmPassword, new { autocomplete = "new-password", maxlength = 128 })
+            @Html.ValidationMessageFor(m => m.ConfirmPassword)
+        </div>
+        <div class="buttons">
+            <button type="submit" class="button">Зарегистрироваться</button>
+            @Html.ActionLink("Войти", "Login", new { returnUrl }, new { @class = "files-link" })
+        </div>
+    }
+</section>

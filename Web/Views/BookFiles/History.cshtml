@@ -1,0 +1,40 @@
+@model List<DownloadInfo>
+@{ ViewBag.Title = "Мои скачивания"; }
+<div class="catalog-head">
+    <h1>Мои скачивания <span class="count">@Model.Count</span></h1>
+</div>
+@if (Model.Count == 0)
+{
+    <section class="panel empty">
+        <h2>Вы пока не скачивали книги</h2>
+        @Html.ActionLink("Открыть каталог", "Index", "Books")
+    </section>
+}
+else
+{
+    <div class="panel table-wrap">
+        <table class="history">
+            <thead>
+                <tr><th>Книга</th><th>Файл</th><th>Размер</th><th>Дата скачивания</th><th>Действие</th></tr>
+            </thead>
+            <tbody>
+            @foreach (var entry in Model)
+            {
+                <tr>
+                    <td>
+                        @Html.ActionLink(entry.BookTitle, "Details", "Books", new { id = entry.BookId }, new { @class = "row-title" })
+                        <span class="book-caption">@entry.Author</span>
+                    </td>
+                    <td>
+                        @Html.ActionLink(entry.FileName, "Details", new { id = entry.BookFileId }, new { @class = "files-link" })
+                        <span class="file-type">@entry.FileType</span>
+                    </td>
+                    <td>@BookFileInfo.Size(entry.FileSize)</td>
+                    <td>@entry.DownloadedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm:ss")</td>
+                    <td>@Html.ActionLink("Скачать снова", "Download", new { id = entry.BookFileId }, new { @class = "files-link" })</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+}

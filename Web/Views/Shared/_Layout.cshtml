@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewBag.Title · Электронная библиотека</title>
+    <link rel="stylesheet" href="@Url.Content("~/Content/site.css?v=4.4")" />
+</head>
+<body>
+    <header>
+        <div class="wrap bar @(User.IsInRole("Admin") ? "admin-bar" : "")">
+            <a class="brand" href="@Url.Action("Index", "Books")">
+                <svg viewBox="0 0 42 38" aria-hidden="true">
+                    <path fill="currentColor" d="M1 7l4 1v21q8 0 15 6Q10 32 1 33zM41 7l-4 1v21q-8 0-15 6 10-3 19-2zM7 3q7 0 13 5v24q-6-5-13-5zM35 3q-7 0-13 5v24q6-5 13-5z"/>
+                </svg>
+                Электронная библиотека
+            </a>
+            @if (ViewBag.Unavailable != true)
+            {
+            <form class="search" role="search" method="get" action="@Url.Action("Index", "Books")">
+                <button aria-label="Найти" title="Найти">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="M16 16l5 5"/></svg>
+                </button>
+                <input type="search" name="q" value="@ViewBag.Query" placeholder="@(User.IsInRole("Admin") ? "Название или автор" : "Поиск по названию или автору")" aria-label="Название или автор" maxlength="160" />
+                @if (ViewBag.List == true) { <input type="hidden" name="list" value="true" /> }
+                @if (ViewBag.Sort != null) { <input type="hidden" name="sort" value="@ViewBag.Sort" /> }
+                @if (ViewBag.Rating != null) { <input type="hidden" name="rating" value="@ViewBag.Rating" /> }
+                @if (ViewBag.Format != null) { <input type="hidden" name="format" value="@ViewBag.Format" /> }
+            </form>
+            if (User.IsInRole("Librarian") || User.IsInRole("Admin"))
+            {
+                <a class="button add" href="@Url.Action("Create", "Books")">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>
+                    Добавить книгу
+                </a>
+            }
+            <nav class="session" aria-label="Учётная запись">
+                @if (Request.IsAuthenticated)
+                {
+                    @Html.ActionLink("Мои скачивания", "History", "BookFiles", null, new { @class = "files-link" })
+                    if (User.IsInRole("Admin"))
+                    {
+                        @Html.ActionLink("Пользователи", "Index", "Users", null, new { @class = "files-link", title = "Управление пользователями" })
+                    }
+                    <span>@User.Identity.Name<small>@(User.IsInRole("Admin") ? "Администратор" : User.IsInRole("Librarian") ? "Библиотекарь" : "Читатель")</small></span>
+                    using (Html.BeginForm("Logout", "Account", FormMethod.Post))
+                    {
+                        @Html.AntiForgeryToken()
+                        <button class="button light" type="submit">Выйти</button>
+                    }
+                }
+                else
+                {
+                    var target = (string)ViewContext.RouteData.Values["controller"] == "Account"
+                        ? Request.QueryString["returnUrl"] : Request.RawUrl;
+                    @Html.ActionLink("Войти", "Login", "Account", new { returnUrl = target }, new { @class = "files-link" })
+                    @Html.ActionLink("Регистрация", "Register", "Account", new { returnUrl = target }, new { @class = "button" })
+                }
+            </nav>
+            }
+        </div>
+    </header>
+    <main class="wrap">
+        @if (TempData["Message"] != null)
+        {
+            <p class="notice" role="status">@TempData["Message"]</p>
+        }
+        @if (ViewBag.Unavailable != true && ((string)ViewContext.RouteData.Values["action"] != "Index" || (string)ViewContext.RouteData.Values["controller"] != "Books"))
+        {
+            <a class="back" href="@Url.Action("Index", "Books")">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M11 5l-7 7 7 7"/></svg>
+                В каталог
+            </a>
+        }
+        @RenderBody()
+    </main>
+</body>
+</html>

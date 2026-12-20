@@ -1,0 +1,28 @@
+@model Book
+@{
+    ViewBag.Title = "Удаление книги";
+}
+<section class="panel editor">
+    <h1>@(ViewBag.HasFiles == true ? "Книга содержит файлы" : "Удалить книгу?")</h1>
+    <div class="preview">
+        @Html.Partial("_Cover", Model)
+        <div><h2>@Model.Title</h2>@Model.Author · @Model.Year</div>
+    </div>
+    @if (ViewBag.HasFiles == true)
+    {
+        <p>Чтобы удалить книгу, сначала перенесите её файлы к другой книге или удалите их по отдельности.</p>
+        <div class="buttons">@Html.ActionLink("К файлам книги", "Details", new { id = Model.Id }, new { @class = "button" })</div>
+    }
+    else
+    {
+        <p>Книга исчезнет из каталога. Отменить удаление будет нельзя.</p>
+        using (Html.BeginForm("Delete", "Books", new { id = Model.Id }, FormMethod.Post))
+        {
+            @Html.AntiForgeryToken()
+            <div class="buttons">
+                <button type="submit" class="button red">Удалить книгу</button>
+                @Html.ActionLink("Отмена", "Details", new { id = Model.Id }, new { @class = "button light" })
+            </div>
+        }
+    }
+</section>

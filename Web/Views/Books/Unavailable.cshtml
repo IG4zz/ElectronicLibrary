@@ -1,0 +1,8 @@
+@{
+    ViewBag.Title = "Каталог временно недоступен";
+}
+<section class="panel empty">
+    <h1>@ViewBag.Title</h1>
+    <p>Не удалось подключиться к базе данных. Проверьте подключение и откройте каталог снова.</p>
+    @Html.ActionLink("Повторить попытку", "Index", "Books")
+</section>
