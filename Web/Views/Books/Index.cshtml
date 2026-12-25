@@ -2,7 +2,9 @@
 @{
     ViewBag.Title = "Каталог книг";
     string query = ViewBag.Query;
-    string sort = ViewBag.Sort;
+    string sort = ViewBag.Sort ?? "";
+    string genre = ViewBag.Genre;
+    string[] genres = ViewBag.GenreOptions;
     bool list = ViewBag.List;
     string format = ViewBag.Format;
     int? rating = ViewBag.Rating;
@@ -10,25 +12,25 @@
     bool manage = User.IsInRole("Librarian") || User.IsInRole("Admin");
     var orders = new Dictionary<string, string>
     {
-        { "", "По добавлению" }, { "title", "По названию" },
-        { "author", "По автору" }, { "year", "По году издания" }
+        { "", "Добавлены раньше" }, { "added-desc", "Добавлены позже" },
+        { "title", "Название · А–Я" }, { "title-desc", "Название · Я–А" },
+        { "author", "Автор · А–Я" }, { "author-desc", "Автор · Я–А" },
+        { "year", "Изданы позже" }, { "year-asc", "Изданы раньше" }
     };
-    if (sort == null || !orders.ContainsKey(sort)) { sort = ""; }
 }
-<div class="catalog-head">
+<div class="catalog-head catalog-toolbar">
     <h1>Каталог книг <span class="count">@Model.Count</span></h1>
     <div class="tools">
-        <a class="files-link" href="@Url.Action("Index", "BookFiles")">Все файлы</a>
         <details class="sort format">
             <summary>
                 @(format ?? "Все форматы")
                 <svg class="down" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
             </summary>
             <div class="menu">
-                <a class="@(format == null ? "chosen" : "")" href="@Url.Action("Index", new { q = query, sort, list, rating })">Все форматы</a>
+                <a class="@(format == null ? "chosen" : "")" href="@Url.Action("Index", new { q = query, sort, list, rating, genre })">Все форматы</a>
                 @foreach (var type in BookUpload.Formats)
                 {
-                    <a class="@(format == type ? "chosen" : "")" href="@Url.Action("Index", new { q = query, sort, list, rating, format = type })">@type</a>
+                    <a class="@(format == type ? "chosen" : "")" href="@Url.Action("Index", new { q = query, sort, list, rating, genre, format = type })">@type</a>
                 }
             </div>
         </details>
@@ -42,12 +44,25 @@
                 @for (int i = 0; i <= 5; i++)
                 {
                     int? minimum = i == 0 ? (int?)null : i;
-                    <a class="@(minimum == rating ? "chosen" : "")" href="@Url.Action("Index", new { q = query, sort, list, format, rating = minimum })">@ratings[i]</a>
+                    <a class="@(minimum == rating ? "chosen" : "")" href="@Url.Action("Index", new { q = query, sort, list, format, genre, rating = minimum })">@ratings[i]</a>
                 }
             </div>
         </details>
-        <details class="sort">
-            <summary>
+        <details class="sort genre-filter">
+            <summary aria-label="Жанр, @(genre ?? "Все жанры")">
+                <span>@(genre ?? "Все жанры")</span>
+                <svg class="down" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+            </summary>
+            <div class="menu">
+                <a class="@(genre == null ? "chosen" : "")" href="@Url.Action("Index", new { q = query, sort, list, format, rating })">Все жанры</a>
+                @foreach (var name in genres)
+                {
+                    <a class="@(genre == name ? "chosen" : "")" href="@Url.Action("Index", new { q = query, sort, list, format, rating, genre = name })">@name</a>
+                }
+            </div>
+        </details>
+        <details class="sort order-by">
+            <summary aria-label="Сортировка, @orders[sort]">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16m-4-4 4 4 4-4M17 20V4m-4 4 4-4 4 4"/></svg>
                 @orders[sort]
                 <svg class="down" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
@@ -55,15 +70,15 @@
             <div class="menu">
                 @foreach (var order in orders)
                 {
-                    <a class="@(sort == order.Key ? "chosen" : "")" href="@Url.Action("Index", new { q = query, sort = order.Key, list, format, rating })">@order.Value</a>
+                    <a class="@(sort == order.Key ? "chosen" : "")" href="@Url.Action("Index", new { q = query, sort = order.Key, list, format, rating, genre })">@order.Value</a>
                 }
             </div>
         </details>
         <nav class="modes" aria-label="Вид каталога">
-            <a class="@(!list ? "chosen" : "")" href="@Url.Action("Index", new { q = query, sort, format, rating })" title="Карточки" aria-label="Карточки">
+            <a class="@(!list ? "chosen" : "")" href="@Url.Action("Index", new { q = query, sort, format, rating, genre })" title="Карточки" aria-label="Карточки">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
             </a>
-            <a class="@(list ? "chosen" : "")" href="@Url.Action("Index", new { q = query, sort, list = true, format, rating })" title="Список" aria-label="Список">
+            <a class="@(list ? "chosen" : "")" href="@Url.Action("Index", new { q = query, sort, list = true, format, rating, genre })" title="Список" aria-label="Список">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h1m4 0h11M4 12h1m4 0h11M4 18h1m4 0h11"/></svg>
             </a>
         </nav>
@@ -71,12 +86,12 @@
 </div>
 @if (!String.IsNullOrWhiteSpace(query))
 {
-    <p class="results">Поиск по запросу «@query» <a href="@Url.Action("Index", new { sort, list, format, rating })">Сбросить</a></p>
+    <p class="results">Поиск по запросу «@query» <a href="@Url.Action("Index", new { sort, list, format, rating, genre })">Сбросить</a></p>
 }
 @if (Model.Count == 0)
 {
     <section class="panel empty">
-        @if (String.IsNullOrWhiteSpace(query) && format == null && rating == null)
+        @if (String.IsNullOrWhiteSpace(query) && format == null && rating == null && genre == null)
         {
             <h2>В каталоге пока нет книг</h2>
             if (manage) { @Html.ActionLink("Добавить первую книгу", "Create") }
@@ -134,7 +149,15 @@ else
                         }
                     </p>
                 </a>
-                <div class="meta"><span>@book.Genre</span> @book.Year</div>
+                <div class="meta">
+                    <ul class="genre-tags" aria-label="Жанры">
+                        @foreach (var tag in book.Genres)
+                        {
+                            <li>@tag</li>
+                        }
+                    </ul>
+                    <time datetime="@String.Format("{0:D4}", book.Year)">@book.Year</time>
+                </div>
                 @if (manage)
                 {
                     <details class="actions">

@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+using System.Linq;
 
 namespace ElectronicLibrary.Models
 {
@@ -19,9 +21,28 @@ namespace ElectronicLibrary.Models
         public string Author { get; set; }
 
         [Display(Name = "Жанр")]
-        [Required(ErrorMessage = "Укажите жанр.")]
-        [StringLength(60, ErrorMessage = "В названии жанра допустимо до 60 символов.")]
+        [Required(ErrorMessage = "Выберите или укажите хотя бы один жанр.")]
+        [StringLength(60, ErrorMessage = "Сократите список жанров до 60 символов с учётом разделителей.")]
         public string Genre { get; set; }
+
+        // Форма передаёт несколько значений, а в базе остаётся прежнее поле Genre.
+        [NotMapped]
+        public string[] Genres
+        {
+            get { return SplitGenres(Genre); }
+            set
+            {
+                var names = (value ?? new string[0]).SelectMany(SplitGenres)
+                    .Distinct(StringComparer.CurrentCultureIgnoreCase).OrderBy(name => name);
+                Genre = string.Join(", ", names);
+            }
+        }
+
+        public static string[] SplitGenres(string text)
+        {
+            return (text ?? "").Split(',').Select(name => name.Trim())
+                .Where(name => name.Length > 0).ToArray();
+        }
 
         [Display(Name = "Год публикации")]
         [Required(ErrorMessage = "Укажите год публикации.")]

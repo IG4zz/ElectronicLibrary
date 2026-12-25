@@ -65,7 +65,8 @@ h1 { font: bold clamp(30px, 3vw, 40px)/1.18 Georgia, serif; letter-spacing: -1px
 h2 { font-size: 19px; line-height: 1.28; }
 .catalog-head { margin-bottom: 26px; flex-wrap: wrap; }
 .count { vertical-align: middle; display: inline-block; font: 600 16px/30px "Segoe UI", sans-serif; min-width: 32px; text-align: center; padding: 0 8px; border-radius: 10px; background: #e6ecf5; color: #3a567c; letter-spacing: 0; }
-.tools { gap: 12px; flex-wrap: wrap; }
+.tools { width: 100%; gap: 12px; flex-wrap: wrap; }
+.tools .modes { margin-left: auto; }
 details { position: relative; }
 summary { list-style: none; }
 summary::-webkit-details-marker { display: none; }
@@ -90,6 +91,11 @@ summary::-webkit-details-marker { display: none; }
     box-shadow: 0 8px 25px #0e233821;
 }
 .menu a { display: block; padding: 8px 13px; border-radius: 6px; font-size: 15px; white-space: nowrap; }
+.genre-filter .menu { max-height: min(390px, 55vh); overflow-y: auto; width: 220px; }
+.genre-filter { min-width: 0; }
+.genre-filter summary span { max-width: 155px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.genre-filter .menu a { white-space: normal; }
+.order-by .menu a:nth-child(odd):not(:first-child) { margin-top: 5px; border-top: 1px solid var(--line); }
 details[open] summary::before { content: ""; position: fixed; inset: 0; z-index: 3; }
 .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; }
 .card, .panel {
@@ -99,6 +105,15 @@ details[open] summary::before { content: ""; position: fixed; inset: 0; z-index:
     box-shadow: 0 2px 5px #0d254305;
 }
 .card { position: relative; display: flex; flex-direction: column; }
+/* В одном ряду карточек жанры начинаются на общей линии под описаниями. */
+@supports (grid-template-rows: subgrid) {
+    .card {
+        display: grid;
+        grid-template-rows: subgrid;
+        grid-row: span 2;
+        row-gap: 0;
+    }
+}
 .book-link { display: block; flex: 1; color: var(--ink); border-radius: inherit; }
 .shelf {
     background: #e7edf5;
@@ -137,8 +152,10 @@ details[open] summary::before { content: ""; position: fixed; inset: 0; z-index:
 .preview .plain span, .row-title .plain span { display: none; }
 .card h2 { margin: 16px 18px 4px; font-weight: 650; letter-spacing: -.4px; }
 .card p { font-size: 15px; color: var(--muted); margin: 0 18px; }
-.meta { gap: 10px; margin: 16px 49px 17px 18px; font-size: 14px; color: var(--muted); }
-.meta span { background: var(--soft); color: #435d7e; padding: 3px 9px; font-size: 13px; border-radius: 6px; font-weight: 500; }
+.meta { flex-direction: column; align-items: flex-start; gap: 10px; margin: 16px 18px 17px; font-size: 14px; color: var(--muted); }
+.meta time { margin-top: auto; white-space: nowrap; }
+.genre-tags { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; margin: 0; padding: 0; list-style: none; }
+.genre-tags li { max-width: 100%; background: var(--soft); color: #435d7e; padding: 3px 9px; font-size: 13px; border-radius: 6px; font-weight: 500; }
 .actions { position: absolute; bottom: 12px; right: 11px; }
 .actions summary { height: 36px; width: 36px; justify-content: center; color: var(--muted); border-radius: 8px; }
 .actions .menu { top: auto; bottom: 100%; }
@@ -161,9 +178,9 @@ td:nth-child(4), th { white-space: nowrap; }
 .editor { max-width: 700px; margin: 0 auto; padding: 32px 38px; }
 .editor h1 { font-size: 32px; margin-bottom: 25px; }
 .fields { display: grid; gap: 17px; }
-.fields label { font-size: 15px; font-weight: 600; }
+.fields label, .genre-label { font-size: 15px; font-weight: 600; }
 .hint { color: var(--muted); font-size: 13px; margin-left: 6px; }
-.fields input, textarea, .fields select {
+.fields input, textarea, .fields select, .genres summary {
     width: 100%;
     display: block;
     padding: 9px 12px;
@@ -179,6 +196,20 @@ td:nth-child(4), th { white-space: nowrap; }
 .fields input::file-selector-button { border: 0; border-radius: 5px; background: var(--soft); color: var(--ink); padding: 7px 12px; margin-right: 10px; cursor: pointer; }
 .fields .remove-cover { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-weight: 400; cursor: pointer; }
 .fields input[type=checkbox] { width: auto; margin: 0; accent-color: var(--blue); }
+.genres summary { display: flex; justify-content: space-between; gap: 8px; }
+.genres summary svg { width: 17px; }
+.genres[open] summary svg { transform: rotate(180deg); }
+.genres .menu { width: 100%; padding: 8px; }
+.genre-options { max-height: min(230px, 32vh); overflow-y: auto; overscroll-behavior: contain; }
+.genre-options label {
+    display: flex; align-items: center; gap: 10px; padding: 7px 9px;
+    border-radius: 6px; font-weight: 400; cursor: pointer;
+}
+.genre-options label:hover, .genre-options label:has(:checked) { background: var(--soft); }
+.genre-options input[type=checkbox] { flex: none; width: 16px; height: 16px; }
+.genre-custom { display: flex; gap: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+.genre-custom input { min-width: 0; margin: 0; }
+.genre-custom .button { flex: none; white-space: nowrap; padding: 0 12px; }
 .field-validation-error, .validation-summary-errors { display: block; color: var(--red); font-size: 14px; margin-top: 4px; }
 .buttons { gap: 12px; margin-top: 26px; flex-wrap: wrap; }
 .fields .buttons { margin-top: 6px; }
@@ -265,10 +296,7 @@ dd { margin: 0; font-weight: 600; }
     .catalog-head { align-items: stretch; flex-direction: column; gap: 16px; margin-bottom: 16px; }
     .tools { display: grid; grid-template-columns: 1fr auto; gap: 10px; }
     .tools .sort summary { justify-content: space-between; }
-    .tools .files-link { grid-area: 1 / 1 / 2 / 3; justify-self: start; }
-    .tools .rating-filter { grid-area: 2 / 2; }
-    .tools .rating-filter .menu { right: 0; left: auto; }
-    .tools .modes { justify-self: end; }
+    .tools .rating-filter .menu, .tools .order-by .menu { right: 0; left: auto; }
     .tools .format summary { min-width: 0; }
     .tools .sort summary { font-size: 14px; padding: 0 9px; gap: 6px; }
     .tools .rating-filter .star { display: none; }
@@ -288,8 +316,8 @@ dd { margin: 0; font-weight: 600; }
     .card .plain span { display: none; }
     .card h2 { font-size: 16px; margin: 12px 11px 5px; }
     .card p { font-size: 14px; margin: 0 11px; }
-    .meta { margin: 12px 32px 12px 11px; align-items: flex-start; flex-direction: column; gap: 6px; font-size: 13px; }
-    .meta span { font-size: 12px; padding: 2px 5px; }
+    .meta { margin: 12px 11px; gap: 6px; font-size: 13px; }
+    .genre-tags li { font-size: 12px; padding: 2px 5px; }
     .actions { right: 4px; bottom: 4px; }
     .editor, .info { padding: 22px 18px; }
     .editor h1 { font-size: 26px; }
@@ -300,6 +328,8 @@ dd { margin: 0; font-weight: 600; }
     dt:not(:first-child) { margin-top: 9px; }
 }
 @media (max-width: 370px) {
+    .catalog-toolbar h1 { font-size: 24px; display: flex; align-items: center; gap: 5px; }
+    .catalog-toolbar .count { font-size: 14px; min-width: 26px; padding: 0 5px; }
     .add svg { display: none; }
     .brand { font-size: 15px; width: 145px; }
     .brand svg { width: 26px; }
@@ -328,15 +358,21 @@ dd { margin: 0; font-weight: 600; }
     .stars:hover svg { fill: var(--soft); stroke: #667c95; }
     .stars label:hover svg, .stars label:has(~ label:hover) svg { fill: #cf8b20; stroke: #b47513; }
 }
-@media (min-width: 611px) and (max-width: 860px) {
-    .tools { width: 100%; gap: 8px; justify-content: space-between; }
+@media (min-width: 611px) and (max-width: 1100px) {
+    .tools { gap: 8px; }
     .tools .sort summary { min-width: 0; gap: 4px; padding: 0 7px; font-size: 14px; }
     .tools .sort .down { margin-left: 0; }
 }
-@media (min-width: 611px) and (max-width: 740px) {
+@media (max-width: 880px) {
+    .catalog-toolbar { position: relative; }
+    .catalog-toolbar h1 { padding-right: 90px; min-height: 42px; }
+    .tools .modes { position: absolute; right: 0; top: 0; }
+}
+@media (min-width: 611px) and (max-width: 880px) {
     .tools { gap: 4px; }
     .tools .sort:not(.format) summary svg:first-child { display: none; }
     .tools .sort summary { font-size: 13px; padding: 0 5px; }
+    .genre-filter summary span { max-width: 105px; }
 }
 @media (max-width: 420px) {
     .tools { grid-template-columns: minmax(0, 1fr) auto; }

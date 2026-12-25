@@ -13,12 +13,25 @@ namespace ElectronicLibrary.Controllers
 {
     public class BooksController : LibraryController
     {
-        private const string Fields = "Title,Author,Genre,Year,Description,Publisher,Isbn";
+        private const string Fields = "Title,Author,Genres,Year,Description,Publisher,Isbn";
 
         [HttpGet]
-        public async Task<ActionResult> Index(string q, string sort, bool list = false, string format = null, int? rating = null)
+        public async Task<ActionResult> Index(string q, string sort, bool list = false,
+            string format = null, int? rating = null, string genre = null)
         {
             IQueryable<Book> books = db.Books.AsNoTracking();
+            var stored = await books.Select(b => b.Genre).Distinct().ToListAsync();
+            var comparer = StringComparer.CurrentCultureIgnoreCase;
+            var genres = stored.SelectMany(Book.SplitGenres).Distinct(comparer).OrderBy(g => g).ToArray();
+            ViewBag.GenreOptions = genres;
+            genre = genres.FirstOrDefault(g => comparer.Equals(g, genre?.Trim()));
+            ViewBag.Genre = genre;
+            if (genre != null)
+            {
+                // Сравниваем целые жанры, чтобы «Роман» не включал «Роман в стихах».
+                var matching = stored.Where(s => Book.SplitGenres(s).Contains(genre, comparer)).ToArray();
+                books = books.Where(b => matching.Contains(b.Genre));
+            }
             format = format?.ToUpperInvariant();
             if (!BookUpload.Formats.Contains(format)) format = null;
             if (rating < 1 || rating > 5) rating = null;
@@ -40,9 +53,13 @@ namespace ElectronicLibrary.Controllers
             switch (sort)
             {
                 case "title": books = books.OrderBy(b => b.Title).ThenBy(b => b.Id); break;
-                case "author": books = books.OrderBy(b => b.Author).ThenBy(b => b.Title); break;
-                case "year": books = books.OrderByDescending(b => b.Year).ThenBy(b => b.Title); break;
-                default: books = books.OrderBy(b => b.Id); break;
+                case "title-desc": books = books.OrderByDescending(b => b.Title).ThenBy(b => b.Id); break;
+                case "author": books = books.OrderBy(b => b.Author).ThenBy(b => b.Title).ThenBy(b => b.Id); break;
+                case "author-desc": books = books.OrderByDescending(b => b.Author).ThenBy(b => b.Title).ThenBy(b => b.Id); break;
+                case "year": books = books.OrderByDescending(b => b.Year).ThenBy(b => b.Title).ThenBy(b => b.Id); break;
+                case "year-asc": books = books.OrderBy(b => b.Year).ThenBy(b => b.Title).ThenBy(b => b.Id); break;
+                case "added-desc": books = books.OrderByDescending(b => b.Id); break;
+                default: sort = null; books = books.OrderBy(b => b.Id); break;
             }
 
             ViewBag.Query = q;
@@ -64,9 +81,9 @@ namespace ElectronicLibrary.Controllers
 
         [LibraryAuthorize(Roles = "Librarian,Admin")]
         [HttpGet]
-        public ActionResult Create()
+        public async Task<ActionResult> Create()
         {
-            return View(new Book());
+            return await BookForm(new Book());
         }
 
         [LibraryAuthorize(Roles = "Librarian,Admin")]
@@ -81,7 +98,7 @@ namespace ElectronicLibrary.Controllers
             {
                 if (files.Length > 0 || coverFile != null)
                     ModelState.AddModelError("", "После исправления ошибок заново выберите вложения.");
-                return View(book);
+                return await BookForm(book);
             }
 
             book.CoverImage = image;
@@ -95,7 +112,10 @@ namespace ElectronicLibrary.Controllers
         [HttpGet]
         public async Task<ActionResult> Edit(int? id)
         {
-            return await ShowBook(id);
+            if (!id.HasValue) return MissingBook(id);
+            var book = await db.Books.FindAsync(id.Value);
+            if (book == null) return MissingBook(id);
+            return await BookForm(book);
         }
 
         [LibraryAuthorize(Roles = "Librarian,Admin")]
@@ -114,7 +134,7 @@ namespace ElectronicLibrary.Controllers
             {
                 input.Id = book.Id;
                 input.CoverImage = book.CoverImage;
-                return View(input);
+                return await BookForm(input);
             }
 
             // Если файл не выбран, сохраняем прежнее изображение.
@@ -145,8 +165,11 @@ namespace ElectronicLibrary.Controllers
         [HttpGet]
         public async Task<ActionResult> Delete(int? id)
         {
+            if (!id.HasValue) return MissingBook(id);
+            var book = await db.Books.FindAsync(id.Value);
+            if (book == null) return MissingBook(id);
             ViewBag.HasFiles = await db.BookFiles.AnyAsync(f => f.BookId == id);
-            return await ShowBook(id);
+            return View(book);
         }
 
         [LibraryAuthorize(Roles = "Librarian,Admin")]
@@ -247,12 +270,17 @@ namespace ElectronicLibrary.Controllers
             return ModelState.IsValid;
         }
 
-        // MVC выбирает представление по имени действия.
-        private async Task<ActionResult> ShowBook(int? id)
+        private async Task<ActionResult> BookForm(Book book)
         {
-            if (!id.HasValue) return MissingBook(id);
-            var book = await db.Books.FindAsync(id.Value);
-            if (book == null) return MissingBook(id);
+            var common = new[]
+            {
+                "Биография", "Детектив", "Драма", "Исторический роман", "Комедия", "Повесть",
+                "Поэзия", "Поэма", "Приключения", "Пьеса", "Рассказ", "Роман", "Роман в стихах",
+                "Роман-эпопея", "Сатира", "Сказка", "Трагедия", "Фантастика", "Фэнтези"
+            };
+            var stored = await db.Books.Select(b => b.Genre).Distinct().ToListAsync();
+            ViewBag.GenreOptions = common.Concat(stored.SelectMany(Book.SplitGenres)).Concat(book.Genres)
+                .Distinct(StringComparer.CurrentCultureIgnoreCase).OrderBy(name => name).ToArray();
             return View(book);
         }
 

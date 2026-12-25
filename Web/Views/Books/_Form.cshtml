@@ -1,6 +1,9 @@
 @model Book
+@using System.Linq
 @{
     bool editing = Model.Id != 0;
+    var selected = Model.Genres;
+    string[] genres = ViewBag.GenreOptions;
 }
 @using (Html.BeginForm(editing ? "Edit" : "Create", "Books", new { id = editing ? (int?)Model.Id : null }, FormMethod.Post, new { @class = "fields", enctype = "multipart/form-data" }))
 {
@@ -18,8 +21,30 @@
     </div>
     <div class="pair">
         <div>
-            @Html.LabelFor(m => m.Genre)
-            @Html.EditorFor(m => m.Genre, new { htmlAttributes = new { maxlength = 60 } })
+            <span class="genre-label" id="genreLabel">Жанры</span>
+            <span class="hint">Можно выбрать несколько</span>
+            <details class="genres">
+                <summary aria-labelledby="genreLabel genreValue">
+                    <span id="genreValue">@(selected.Length == 0 ? "Выберите жанры" : Model.Genre)</span>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                </summary>
+                <div class="menu">
+                    <div class="genre-options" role="group" aria-labelledby="genreLabel">
+                        @foreach (var genre in genres)
+                        {
+                            <label>
+                                <input type="checkbox" name="Genres" value="@genre"
+                                       checked="@selected.Contains(genre, StringComparer.CurrentCultureIgnoreCase)" />
+                                @genre
+                            </label>
+                        }
+                    </div>
+                    <div class="genre-custom">
+                        <input type="text" name="Genres" aria-label="Свой жанр" placeholder="Свой жанр" maxlength="60" />
+                        <button class="button" type="button">Готово</button>
+                    </div>
+                </div>
+            </details>
             @Html.ValidationMessageFor(m => m.Genre)
         </div>
         <div>
@@ -69,3 +94,26 @@
             editing ? new { id = Model.Id } : null, new { @class = "button light" })
     </div>
 }
+<script>
+    const picker = document.querySelector('.genres');
+    const customGenre = picker.querySelector('input[type=text]');
+    function closeGenres() {
+        picker.open = false;
+        picker.querySelector('summary').focus();
+    }
+    picker.addEventListener('input', function () {
+        const names = Array.from(picker.querySelectorAll('input:checked'), item => item.value);
+        if (customGenre.value.trim()) names.push(customGenre.value.trim());
+        document.getElementById('genreValue').textContent = names.join(', ') || 'Выберите жанры';
+    });
+    picker.querySelector('button').addEventListener('click', closeGenres);
+    picker.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' || (event.key === 'Enter' && event.target === customGenre)) {
+            event.preventDefault();
+            closeGenres();
+        }
+    });
+    picker.addEventListener('focusout', function (event) {
+        if (event.relatedTarget && !picker.contains(event.relatedTarget)) picker.open = false;
+    });
+</script>

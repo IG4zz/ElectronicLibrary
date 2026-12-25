@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>@ViewBag.Title · Электронная библиотека</title>
-    <link rel="stylesheet" href="@Url.Content("~/Content/site.css?v=4.4")" />
+    <link rel="stylesheet" href="@Url.Content("~/Content/site.css?v=4.10")" />
 </head>
 <body>
     <header>
@@ -26,6 +26,7 @@
                 @if (ViewBag.Sort != null) { <input type="hidden" name="sort" value="@ViewBag.Sort" /> }
                 @if (ViewBag.Rating != null) { <input type="hidden" name="rating" value="@ViewBag.Rating" /> }
                 @if (ViewBag.Format != null) { <input type="hidden" name="format" value="@ViewBag.Format" /> }
+                @if (ViewBag.Genre != null) { <input type="hidden" name="genre" value="@ViewBag.Genre" /> }
             </form>
             if (User.IsInRole("Librarian") || User.IsInRole("Admin"))
             {
