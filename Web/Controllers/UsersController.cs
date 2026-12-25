@@ -1,4 +1,5 @@
 using System.Linq;
+using System.Data.Entity;
 using System.Web.Mvc;
 using ElectronicLibrary.Models;
 using Microsoft.AspNet.Identity;
@@ -6,7 +7,7 @@ using Microsoft.AspNet.Identity.EntityFramework;
 
 namespace ElectronicLibrary.Controllers
 {
-    [LibraryAuthorize(Roles = "Admin")]
+    [LibraryAuthorize(Roles = LibraryRoles.Admin)]
     public class UsersController : LibraryController
     {
         private IQueryable<UserRolesModel> Accounts()
@@ -43,20 +44,28 @@ namespace ElectronicLibrary.Controllers
                 // Одновременно менять роли может только один администратор.
                 // Иначе два администратора могли бы снять эту роль друг с друга.
                 var adminId = db.Database.SqlQuery<string>(
-                    "SELECT Id FROM dbo.AspNetRoles WITH (UPDLOCK, HOLDLOCK) WHERE Name = N'Admin'").Single();
+                    "SELECT Id FROM dbo.AspNetRoles WITH (UPDLOCK, HOLDLOCK) WHERE Name = @p0", LibraryRoles.Admin).Single();
                 var links = db.Set<IdentityUserRole>();
                 if (!links.Any(link => link.RoleId == adminId && link.UserId == actorId))
                     return new HttpStatusCodeResult(403);
 
-                var account = Accounts().SingleOrDefault(user => user.Id == id);
-                if (account == null) return HttpNotFound();
+                // Загружаем связи сразу, чтобы не запрашивать каждую снимаемую роль отдельно.
+                var user = db.Users.Include(u => u.Roles).SingleOrDefault(u => u.Id == id);
+                if (user == null) return HttpNotFound();
+                var roleIds = db.Roles.ToDictionary(role => role.Name, role => role.Id);
+                var account = new UserRolesModel
+                {
+                    Id = user.Id, UserName = user.UserName,
+                    Roles = roleIds.Where(r => user.Roles.Any(link => link.RoleId == r.Value))
+                        .Select(r => r.Key).ToList()
+                };
                 if (roles == null || roles.Length == 0)
                     ModelState.AddModelError("", "Оставьте пользователю хотя бы одну роль.");
                 else if (roles.Any(role => !UserRolesModel.All.Contains(role)))
                     ModelState.AddModelError("", "Выберите роли из списка.");
                 else if (previous != account.RoleList)
                     ModelState.AddModelError("", "Роли уже изменились. Проверьте текущий выбор и повторите сохранение.");
-                else if (account.Roles.Contains("Admin") && !roles.Contains("Admin") &&
+                else if (account.Roles.Contains(LibraryRoles.Admin) && !roles.Contains(LibraryRoles.Admin) &&
                     !links.Any(link => link.RoleId == adminId && link.UserId != account.Id))
                     ModelState.AddModelError("", "Сначала назначьте другого администратора. Нельзя снять роль у последнего администратора.");
 
@@ -68,13 +77,12 @@ namespace ElectronicLibrary.Controllers
                     return RedirectToAction("Index");
                 }
 
-                var roleIds = db.Roles.ToDictionary(role => role.Name, role => role.Id);
                 foreach (var name in target.Except(account.Roles))
                     links.Add(new IdentityUserRole { UserId = account.Id, RoleId = roleIds[name] });
                 foreach (var name in account.Roles.Except(target))
                 {
                     var roleId = roleIds[name];
-                    links.Remove(links.Single(link => link.UserId == account.Id && link.RoleId == roleId));
+                    links.Remove(user.Roles.Single(link => link.RoleId == roleId));
                 }
 
                 db.SaveChanges();
@@ -83,7 +91,7 @@ namespace ElectronicLibrary.Controllers
                 if (account.Id == actorId)
                 {
                     TempData["Message"] = "Ваши роли изменены.";
-                    if (!target.Contains("Admin")) return RedirectToAction("Index", "Books");
+                    if (!target.Contains(LibraryRoles.Admin)) return RedirectToAction("Index", "Books");
                 }
                 else
                     TempData["Message"] = "Роли пользователя «" + account.UserName + "» изменены.";

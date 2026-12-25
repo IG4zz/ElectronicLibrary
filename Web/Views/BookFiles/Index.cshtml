@@ -2,7 +2,7 @@
 @{ ViewBag.Title = "Все файлы"; }
 <div class="catalog-head">
     <h1>Все файлы <span class="count">@Model.Count</span></h1>
-    @if (User.IsInRole("Librarian") || User.IsInRole("Admin"))
+    @if (LibraryRoles.CanManage(User))
     {
         @Html.ActionLink("Добавить файл", "Create", null, new { @class = "button" })
     }

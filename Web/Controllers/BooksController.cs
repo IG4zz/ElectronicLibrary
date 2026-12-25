@@ -2,6 +2,7 @@ using System;
 using System.Data.Entity;
 using System.Data.Entity.Infrastructure;
 using System.IO;
+using System.Data.Entity.SqlServer;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Web;
@@ -19,21 +20,42 @@ namespace ElectronicLibrary.Controllers
         public async Task<ActionResult> Index(string q, string sort, bool list = false,
             string format = null, int? rating = null, string genre = null)
         {
-            IQueryable<Book> books = db.Books.AsNoTracking();
-            var stored = await books.Select(b => b.Genre).Distinct().ToListAsync();
-            var comparer = StringComparer.CurrentCultureIgnoreCase;
-            var genres = stored.SelectMany(Book.SplitGenres).Distinct(comparer).OrderBy(g => g).ToArray();
-            ViewBag.GenreOptions = genres;
-            genre = genres.FirstOrDefault(g => comparer.Equals(g, genre?.Trim()));
-            ViewBag.Genre = genre;
-            if (genre != null)
+            var books = await FilterGenres(db.Books.AsNoTracking(), genre);
+            books = FilterBooks(books, q, format, rating);
+            books = SortBooks(books, sort);
+            ViewBag.List = list;
+            return View(await books.Select(b => new BookCard
             {
-                // Сравниваем целые жанры, чтобы «Роман» не включал «Роман в стихах».
-                var matching = stored.Where(s => Book.SplitGenres(s).Contains(genre, comparer)).ToArray();
-                books = books.Where(b => matching.Contains(b.Genre));
-            }
+                Id = b.Id, Title = b.Title, Author = b.Author, Publisher = b.Publisher,
+                Genre = b.Genre, Year = b.Year, Cover = b.Cover,
+                Rating = new BookRating
+                {
+                    Average = b.BookFiles.SelectMany(f => f.Ratings).Average(r => (double?)r.Value)
+                },
+                HasCover = b.CoverImage != null && SqlFunctions.DataLength(b.CoverImage) > 0
+            }).ToListAsync());
+        }
+
+        private async Task<IQueryable<Book>> FilterGenres(IQueryable<Book> books, string genre)
+        {
+            var stored = await books.Select(b => b.Genre).Distinct().ToListAsync();
+            var groups = stored.Select(text => new { Text = text, Names = Book.SplitGenres(text) }).ToList();
+            var genres = Book.GenreNames(groups.SelectMany(g => g.Names));
+            ViewBag.GenreOptions = genres;
+            var comparer = StringComparer.CurrentCultureIgnoreCase;
+            string selected = genres.FirstOrDefault(g => comparer.Equals(g, genre?.Trim()));
+            ViewBag.Genre = selected;
+            if (selected == null) return books;
+
+            // Совпадение по целому жанру, а не по части слова.
+            var matching = groups.Where(g => g.Names.Contains(selected, comparer)).Select(g => g.Text).ToArray();
+            return books.Where(b => matching.Contains(b.Genre));
+        }
+
+        private IQueryable<Book> FilterBooks(IQueryable<Book> books, string q, string format, int? rating)
+        {
             format = format?.ToUpperInvariant();
-            if (!BookUpload.Formats.Contains(format)) format = null;
+            if (BookUpload.MimeType(format) == null) format = null;
             if (rating < 1 || rating > 5) rating = null;
             if (format != null || rating.HasValue)
             {
@@ -50,22 +72,28 @@ namespace ElectronicLibrary.Controllers
                 books = books.Where(b => b.Title.Contains(q) || b.Author.Contains(q));
             }
 
+            ViewBag.Query = q;
+            return books;
+        }
+
+        private IQueryable<Book> SortBooks(IQueryable<Book> books, string sort)
+        {
+            ViewBag.Sort = sort;
+            IOrderedQueryable<Book> ordered;
             switch (sort)
             {
-                case "title": books = books.OrderBy(b => b.Title).ThenBy(b => b.Id); break;
-                case "title-desc": books = books.OrderByDescending(b => b.Title).ThenBy(b => b.Id); break;
-                case "author": books = books.OrderBy(b => b.Author).ThenBy(b => b.Title).ThenBy(b => b.Id); break;
-                case "author-desc": books = books.OrderByDescending(b => b.Author).ThenBy(b => b.Title).ThenBy(b => b.Id); break;
-                case "year": books = books.OrderByDescending(b => b.Year).ThenBy(b => b.Title).ThenBy(b => b.Id); break;
-                case "year-asc": books = books.OrderBy(b => b.Year).ThenBy(b => b.Title).ThenBy(b => b.Id); break;
-                case "added-desc": books = books.OrderByDescending(b => b.Id); break;
-                default: sort = null; books = books.OrderBy(b => b.Id); break;
+                case "title": return books.OrderBy(b => b.Title).ThenBy(b => b.Id);
+                case "title-desc": return books.OrderByDescending(b => b.Title).ThenBy(b => b.Id);
+                case "author": ordered = books.OrderBy(b => b.Author); break;
+                case "author-desc": ordered = books.OrderByDescending(b => b.Author); break;
+                case "year": ordered = books.OrderByDescending(b => b.Year); break;
+                case "year-asc": ordered = books.OrderBy(b => b.Year); break;
+                case "added-desc": return books.OrderByDescending(b => b.Id);
+                default:
+                    ViewBag.Sort = null;
+                    return books.OrderBy(b => b.Id);
             }
-
-            ViewBag.Query = q;
-            ViewBag.Sort = sort;
-            ViewBag.List = list;
-            return View(await books.ToListAsync());
+            return ordered.ThenBy(b => b.Title).ThenBy(b => b.Id);
         }
 
         [HttpGet]
@@ -74,19 +102,26 @@ namespace ElectronicLibrary.Controllers
             if (!id.HasValue) return MissingBook(id);
             var book = await db.Books.FindAsync(id.Value);
             if (book == null) return MissingBook(id);
-            var files = db.Entry(book).Collection(b => b.BookFiles).Query();
-            ViewBag.Files = await BookFileInfo.List(files).ToListAsync();
+            var files = await BookFileInfo.List(db.BookFiles.Where(f => f.BookId == book.Id)).ToListAsync();
+            // Учитываем число голосов за каждый файл, используя уже загруженные данные.
+            int votes = files.Sum(f => f.RatingCount);
+            ViewBag.BookRating = new BookRating
+            {
+                Average = votes == 0 ? (double?)null
+                    : files.Sum(f => f.Average.GetValueOrDefault() * f.RatingCount) / votes
+            };
+            ViewBag.Files = files;
             return View(book);
         }
 
-        [LibraryAuthorize(Roles = "Librarian,Admin")]
+        [LibraryAuthorize(Roles = LibraryRoles.Managers)]
         [HttpGet]
         public async Task<ActionResult> Create()
         {
             return await BookForm(new Book());
         }
 
-        [LibraryAuthorize(Roles = "Librarian,Admin")]
+        [LibraryAuthorize(Roles = LibraryRoles.Managers)]
         [HttpPost, ValidateAntiForgeryToken(Order = 1)]
         public async Task<ActionResult> Create([Bind(Include = Fields)] Book book,
             HttpPostedFileBase coverFile, HttpPostedFileBase[] uploads)
@@ -108,7 +143,7 @@ namespace ElectronicLibrary.Controllers
             return RedirectToAction("Index");
         }
 
-        [LibraryAuthorize(Roles = "Librarian,Admin")]
+        [LibraryAuthorize(Roles = LibraryRoles.Managers)]
         [HttpGet]
         public async Task<ActionResult> Edit(int? id)
         {
@@ -118,7 +153,7 @@ namespace ElectronicLibrary.Controllers
             return await BookForm(book);
         }
 
-        [LibraryAuthorize(Roles = "Librarian,Admin")]
+        [LibraryAuthorize(Roles = LibraryRoles.Managers)]
         [HttpPost, ValidateAntiForgeryToken(Order = 1)]
         public async Task<ActionResult> Edit(int? id, [Bind(Include = Fields)] Book input,
             HttpPostedFileBase coverFile, bool removeCover = false)
@@ -161,7 +196,7 @@ namespace ElectronicLibrary.Controllers
             return RedirectToAction("Index");
         }
 
-        [LibraryAuthorize(Roles = "Librarian,Admin")]
+        [LibraryAuthorize(Roles = LibraryRoles.Managers)]
         [HttpGet]
         public async Task<ActionResult> Delete(int? id)
         {
@@ -172,7 +207,7 @@ namespace ElectronicLibrary.Controllers
             return View(book);
         }
 
-        [LibraryAuthorize(Roles = "Librarian,Admin")]
+        [LibraryAuthorize(Roles = LibraryRoles.Managers)]
         [HttpPost, ActionName("Delete"), ValidateAntiForgeryToken(Order = 1)]
         public async Task<ActionResult> DeleteConfirmed(int? id)
         {
@@ -229,9 +264,9 @@ namespace ElectronicLibrary.Controllers
         private byte[] ReadCover(HttpPostedFileBase file)
         {
             if (file == null) return null;
-            if (file.ContentLength == 0 || file.ContentLength > 1024 * 1024)
+            if (file.ContentLength == 0 || file.ContentLength > Book.MaxCoverMb * 1024 * 1024)
             {
-                ModelState.AddModelError("coverFile", "Выберите непустое изображение размером до 1 МБ.");
+                ModelState.AddModelError("coverFile", "Выберите непустое изображение размером до " + Book.MaxCoverMb + " МБ.");
                 return null;
             }
 
@@ -245,8 +280,8 @@ namespace ElectronicLibrary.Controllers
                     var image = new WebImage(bytes);
                     if (image.ImageFormat != "jpeg" && image.ImageFormat != "png")
                         ModelState.AddModelError("coverFile", "Разрешены только изображения JPEG и PNG.");
-                    else if (image.Width > 4000 || image.Height > 4000)
-                        ModelState.AddModelError("coverFile", "Сторона обложки не должна превышать 4000 пикселей.");
+                    else if (image.Width > Book.MaxCoverSide || image.Height > Book.MaxCoverSide)
+                        ModelState.AddModelError("coverFile", "Сторона обложки не должна превышать " + Book.MaxCoverSide + " пикселей.");
                     else
                         return bytes;
                 }
@@ -279,8 +314,7 @@ namespace ElectronicLibrary.Controllers
                 "Роман-эпопея", "Сатира", "Сказка", "Трагедия", "Фантастика", "Фэнтези"
             };
             var stored = await db.Books.Select(b => b.Genre).Distinct().ToListAsync();
-            ViewBag.GenreOptions = common.Concat(stored.SelectMany(Book.SplitGenres)).Concat(book.Genres)
-                .Distinct(StringComparer.CurrentCultureIgnoreCase).OrderBy(name => name).ToArray();
+            ViewBag.GenreOptions = Book.GenreNames(common.Concat(stored.SelectMany(Book.SplitGenres)).Concat(book.Genres));
             return View(book);
         }
 

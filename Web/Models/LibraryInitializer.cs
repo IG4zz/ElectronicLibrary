@@ -15,9 +15,9 @@ namespace ElectronicLibrary.Models
             db.Database.ExecuteSqlCommand(
                 "IF OBJECT_ID('dbo.CK_Ratings_Value', 'C') IS NULL " +
                 "ALTER TABLE dbo.Ratings ADD CONSTRAINT CK_Ratings_Value CHECK ([Value] BETWEEN 1 AND 5)");
-            var reader = db.Roles.Add(new IdentityRole("Reader"));
-            db.Roles.Add(new IdentityRole("Librarian"));
-            var admin = db.Roles.Add(new IdentityRole("Admin"));
+            var reader = db.Roles.Add(new IdentityRole(LibraryRoles.Reader));
+            db.Roles.Add(new IdentityRole(LibraryRoles.Librarian));
+            var admin = db.Roles.Add(new IdentityRole(LibraryRoles.Admin));
             db.Books.AddRange(DemoBooks(HostingEnvironment.MapPath("~/App_Data/Covers")));
 
             // Для новой LocalDB используем готовые хеши учебных записей ASP.NET Identity.

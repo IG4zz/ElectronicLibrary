@@ -5,7 +5,7 @@
 <section class="panel editor">
     <h1>@(ViewBag.HasFiles == true ? "Книга содержит файлы" : "Удалить книгу?")</h1>
     <div class="preview">
-        @Html.Partial("_Cover", Model)
+        @Html.Partial("_Cover", BookCard.ForCover(Model))
         <div><h2>@Model.Title</h2>@Model.Author · @Model.Year</div>
     </div>
     @if (ViewBag.HasFiles == true)

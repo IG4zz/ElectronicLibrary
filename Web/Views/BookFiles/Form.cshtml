@@ -28,8 +28,8 @@
             }
             <div>
                 <label for="Upload">@(edit ? "Заменить файл" : "Файл книги")</label>
-                <span class="hint">PDF, EPUB, FB2 или TXT (UTF-8), до 10 МБ</span>
-                <input id="Upload" name="Upload" type="file" accept=".pdf,.epub,.fb2,.txt" />
+                <span class="hint">@BookUpload.FormatList (UTF-8), до @BookUpload.MaxFileMb МБ</span>
+                <input id="Upload" name="Upload" type="file" accept="@BookUpload.Accept" />
                 @Html.ValidationMessageFor(m => m.Upload)
             </div>
         }

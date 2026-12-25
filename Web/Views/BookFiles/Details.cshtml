@@ -14,7 +14,7 @@
         <dt>Количество оценок</dt><dd>@Model.RatingCount</dd>
         <dt>Скачиваний</dt><dd>@Model.DownloadCount</dd>
     </dl>
-    @if (User.IsInRole("Reader") || User.IsInRole("Librarian") || User.IsInRole("Admin"))
+    @if (LibraryRoles.CanRead(User))
     {
         int? mine = ViewBag.MyRating;
         using (Html.BeginForm("Rate", "BookFiles", new { id = Model.Id }, FormMethod.Post, new { @class = "vote" }))
@@ -42,7 +42,7 @@
     <div class="buttons">
         @{ ViewBag.DownloadButton = true; }
         @Html.Partial("_Download", Model.Id)
-        @if (User.IsInRole("Librarian") || User.IsInRole("Admin"))
+        @if (LibraryRoles.CanManage(User))
         {
             @Html.ActionLink("Редактировать", "Edit", new { id = Model.Id }, new { @class = "button light" })
             if (!Model.HasActivity)

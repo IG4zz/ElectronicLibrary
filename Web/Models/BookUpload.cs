@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.IO;
 using System.IO.Compression;
@@ -13,7 +14,24 @@ namespace ElectronicLibrary.Models
     // Форма не принимает от клиента размер, формат, дату или содержимое полей БД.
     public class BookUpload
     {
-        public static readonly string[] Formats = { "PDF", "EPUB", "FB2", "TXT" };
+        private static readonly Dictionary<string, string> MimeTypes = new Dictionary<string, string>
+        {
+            { "PDF", "application/pdf" },
+            { "EPUB", "application/epub+zip" },
+            { "FB2", "application/x-fictionbook+xml" },
+            { "TXT", "text/plain; charset=utf-8" }
+        };
+
+        public static IEnumerable<string> Formats => MimeTypes.Keys;
+        public static string FormatList => string.Join(", ", Formats);
+        public static string Accept => string.Join(",", Formats.Select(f => "." + f.ToLowerInvariant()));
+
+        public static string MimeType(string format)
+        {
+            string mime;
+            return format != null && MimeTypes.TryGetValue(format, out mime) ? mime : null;
+        }
+
         public const int MaxFileMb = 10;
         public const int MaxTotalMb = 25;
         private const int MaxSize = MaxFileMb * 1024 * 1024;
@@ -37,7 +55,7 @@ namespace ElectronicLibrary.Models
 
             string type = Path.GetExtension(name).TrimStart('.').ToUpperInvariant();
             if (!Formats.Contains(type))
-                return "Допустимы только PDF, EPUB, FB2 и TXT.";
+                return "Допустимы только " + FormatList + ".";
 
             byte[] data;
             using (var reader = new BinaryReader(Upload.InputStream, Encoding.UTF8, leaveOpen: true))

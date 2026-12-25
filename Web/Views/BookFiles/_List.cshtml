@@ -27,7 +27,7 @@ else
                     <td>@file.UploadedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</td>
                     <td class="row-actions">
                         @Html.Partial("~/Views/BookFiles/_Download.cshtml", file.Id)
-                        @if (User.IsInRole("Librarian") || User.IsInRole("Admin"))
+                        @if (LibraryRoles.CanManage(User))
                         {
                             @Html.ActionLink("Изменить", "Edit", "BookFiles", new { id = file.Id }, null)
                             if (!file.HasActivity)

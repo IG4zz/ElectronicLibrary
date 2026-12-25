@@ -22,7 +22,7 @@ namespace ElectronicLibrary.Controllers
         [HttpGet]
         public async Task<ActionResult> Details(int? id)
         {
-            var file = await BookFileInfo.List(db.BookFiles).FirstOrDefaultAsync(f => f.Id == id);
+            var file = await FindFile(id);
             if (file == null) return MissingFile(id);
             if (Request.IsAuthenticated)
             {
@@ -33,7 +33,7 @@ namespace ElectronicLibrary.Controllers
             return View(file);
         }
 
-        [HttpPost, LibraryAuthorize(Roles = "Reader,Librarian,Admin"), ValidateAntiForgeryToken(Order = 1)]
+        [HttpPost, LibraryAuthorize(Roles = LibraryRoles.Members), ValidateAntiForgeryToken(Order = 1)]
         public async Task<ActionResult> Rate(int? id, int? value)
         {
             if (!id.HasValue || !await db.BookFiles.AnyAsync(f => f.Id == id)) return MissingFile(id);
@@ -68,7 +68,7 @@ namespace ElectronicLibrary.Controllers
             return RedirectToAction("Details", new { id });
         }
 
-        [HttpGet, LibraryAuthorize(Roles = "Reader,Librarian,Admin")]
+        [HttpGet, LibraryAuthorize(Roles = LibraryRoles.Members)]
         public async Task<ActionResult> History()
         {
             string userId = User.Identity.GetUserId();
@@ -88,7 +88,7 @@ namespace ElectronicLibrary.Controllers
             return View(history);
         }
 
-        [HttpGet, LibraryAuthorize(Roles = "Reader,Librarian,Admin")]
+        [HttpGet, LibraryAuthorize(Roles = LibraryRoles.Members)]
         public async Task<ActionResult> Download(int? id)
         {
             if (Request.HttpMethod != "GET") return new HttpStatusCodeResult(405);
@@ -99,15 +99,8 @@ namespace ElectronicLibrary.Controllers
                 if (file == null || file.FileSize <= 0 || file.Content?.LongLength != file.FileSize)
                     return MissingFile(id);
 
-                string mime;
-                switch (file.FileType)
-                {
-                    case "PDF": mime = "application/pdf"; break;
-                    case "EPUB": mime = "application/epub+zip"; break;
-                    case "FB2": mime = "application/x-fictionbook+xml"; break;
-                    case "TXT": mime = "text/plain; charset=utf-8"; break;
-                    default: return MissingFile(id);
-                }
+                string mime = BookUpload.MimeType(file.FileType);
+                if (mime == null) return MissingFile(id);
                 Response.Headers["X-Content-Type-Options"] = "nosniff";
                 var result = File(file.Content, mime, file.FileName);
                 db.Downloads.Add(new Download
@@ -122,21 +115,21 @@ namespace ElectronicLibrary.Controllers
             }
         }
 
-        [LibraryAuthorize(Roles = "Librarian,Admin")]
+        [LibraryAuthorize(Roles = LibraryRoles.Managers)]
         [HttpGet]
         public async Task<ActionResult> Create(int? bookId)
         {
-            return await Form(new BookUpload { BookId = bookId }, new BookFile());
+            return await Form(new BookUpload { BookId = bookId });
         }
 
-        [LibraryAuthorize(Roles = "Librarian,Admin")]
+        [LibraryAuthorize(Roles = LibraryRoles.Managers)]
         [HttpPost, ValidateAntiForgeryToken(Order = 1)]
         public async Task<ActionResult> Create(BookUpload input)
         {
-            return await Save(input, new BookFile());
+            return await Save(input);
         }
 
-        [LibraryAuthorize(Roles = "Librarian,Admin")]
+        [LibraryAuthorize(Roles = LibraryRoles.Managers)]
         [HttpGet]
         public async Task<ActionResult> Edit(int? id)
         {
@@ -145,50 +138,54 @@ namespace ElectronicLibrary.Controllers
             return await Form(new BookUpload { BookId = file.BookId }, file);
         }
 
-        [LibraryAuthorize(Roles = "Librarian,Admin")]
+        [LibraryAuthorize(Roles = LibraryRoles.Managers)]
         [HttpPost, ValidateAntiForgeryToken(Order = 1)]
         public async Task<ActionResult> Edit(int? id, BookUpload input)
         {
             if (!id.HasValue) return MissingFile(id);
             using (var transaction = db.Database.BeginTransaction(IsolationLevel.Serializable))
             {
-                var file = await db.BookFiles.FindAsync(id.Value);
-                if (file == null) return MissingFile(id);
-                if (input.Upload != null && await HasActivity(file.Id))
+                var info = await FindFile(id);
+                if (info == null) return MissingFile(id);
+                if (input.Upload != null && info.HasActivity)
                     ModelState.AddModelError("Upload", "Этот файл уже оценивали или скачивали. Добавьте новую версию отдельно.");
-                var result = await Save(input, file);
+                var result = await Save(input, info);
                 transaction.Commit();
                 return result;
             }
         }
 
-        private async Task<ActionResult> Form(BookUpload input, BookFile file)
+        private async Task<ActionResult> Form(BookUpload input, BookFileInfo info = null)
         {
             var books = await db.Books.OrderBy(b => b.Title).ThenBy(b => b.Id)
                 .Select(b => new { b.Id, Name = b.Title + " — " + b.Author }).ToListAsync();
             ViewBag.Books = new SelectList(books, "Id", "Name", input.BookId);
-            ViewBag.FileId = file.Id;
-            ViewBag.FileName = file.FileName;
-            ViewBag.ProtectedFile = file.Id != 0 && await HasActivity(file.Id);
+            ViewBag.FileId = info?.Id ?? 0;
+            ViewBag.FileName = info?.FileName;
+            ViewBag.ProtectedFile = info != null && info.HasActivity;
             return View("Form", input);
         }
 
-        private async Task<ActionResult> Save(BookUpload input, BookFile file)
+        private async Task<ActionResult> Save(BookUpload input, BookFileInfo info = null)
         {
             if (!input.BookId.HasValue || !await db.Books.AnyAsync(b => b.Id == input.BookId))
             {
                 ModelState.Remove("BookId");
                 ModelState.AddModelError("BookId", "Выберите существующую книгу.");
             }
-            if (ModelState.IsValid)
+            if (!ModelState.IsValid) return await Form(input, info);
+
+            bool adding = info == null;
+            var file = adding ? new BookFile() : await db.BookFiles.FindAsync(info.Id);
+            if (file == null) return MissingFile(info.Id);
+            string error = input.ReadInto(file);
+            if (error != null)
             {
-                string error = input.ReadInto(file);
-                if (error != null) ModelState.AddModelError("Upload", error);
+                ModelState.AddModelError("Upload", error);
+                return await Form(input, info);
             }
-            if (!ModelState.IsValid) return await Form(input, file);
 
             file.BookId = input.BookId.Value;
-            bool adding = file.Id == 0;
             if (adding) db.BookFiles.Add(file);
             try
             {
@@ -201,32 +198,32 @@ namespace ElectronicLibrary.Controllers
             catch (DbUpdateException ex) when (IsForeignKeyError(ex))
             {
                 ModelState.AddModelError("BookId", "Книга уже удалена. Выберите другую книгу.");
-                return await Form(input, file);
+                return await Form(input, info);
             }
             TempData["Message"] = adding ? "Файл добавлен." : "Изменения сохранены.";
             return RedirectToAction("Details", new { id = file.Id });
         }
 
-        [LibraryAuthorize(Roles = "Librarian,Admin")]
+        [LibraryAuthorize(Roles = LibraryRoles.Managers)]
         [HttpGet]
         public async Task<ActionResult> Delete(int? id)
         {
             var file = await FindFile(id);
             if (file == null) return MissingFile(id);
-            ViewBag.ProtectedFile = await HasActivity(file.Id);
             return View(file);
         }
 
-        [LibraryAuthorize(Roles = "Librarian,Admin")]
+        [LibraryAuthorize(Roles = LibraryRoles.Managers)]
         [HttpPost, ActionName("Delete"), ValidateAntiForgeryToken(Order = 1)]
         public async Task<ActionResult> DeleteConfirmed(int? id)
         {
             var file = await FindFile(id);
             if (file == null) return MissingFile(id);
-            if (await HasActivity(file.Id))
-                return ProtectedFile(file);
+            if (file.HasActivity) return View("Delete", file);
             int bookId = file.BookId;
-            db.BookFiles.Remove(file);
+            // Для DELETE достаточно ключа. Внешние ключи защищают от одновременного скачивания и оценки.
+            var entity = db.BookFiles.Attach(new BookFile { Id = file.Id });
+            db.BookFiles.Remove(entity);
             try
             {
                 await db.SaveChangesAsync();
@@ -237,27 +234,15 @@ namespace ElectronicLibrary.Controllers
             }
             catch (DbUpdateException ex) when (IsForeignKeyError(ex))
             {
-                return ProtectedFile(file);
+                return await Delete(id);
             }
             TempData["Message"] = "Файл удалён.";
             return RedirectToAction("Details", "Books", new { id = bookId });
         }
 
-        private async Task<bool> HasActivity(int id)
+        private Task<BookFileInfo> FindFile(int? id)
         {
-            return await db.Ratings.AnyAsync(r => r.BookFileId == id)
-                || await db.Downloads.AnyAsync(d => d.BookFileId == id);
-        }
-
-        private ActionResult ProtectedFile(BookFile file)
-        {
-            ViewBag.ProtectedFile = true;
-            return View("Delete", file);
-        }
-
-        private Task<BookFile> FindFile(int? id)
-        {
-            return db.BookFiles.Include(f => f.Book).FirstOrDefaultAsync(f => f.Id == id);
+            return BookFileInfo.List(db.BookFiles).FirstOrDefaultAsync(f => f.Id == id);
         }
 
         private ActionResult MissingFile(int? id)

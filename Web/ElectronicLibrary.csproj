@@ -110,6 +110,7 @@
     <Compile Include="Models\LibraryContext.cs" />
     <Compile Include="Models\LibraryInitializer.cs" />
     <Compile Include="Controllers\BooksController.cs" />
+    <Compile Include="Controllers\CoversController.cs" />
     <Content Include="Global.asax" />
     <Content Include="Web.config" />
     <Content Include="Content\site.css" />
@@ -130,6 +131,7 @@
     <Content Include="Views\Books\Delete.cshtml" />
     <Content Include="Views\Books\_Form.cshtml" />
     <Content Include="Views\Books\_Cover.cshtml" />
+    <Content Include="Views\Books\_Rating.cshtml" />
     <Content Include="Views\Books\Missing.cshtml" />
     <Content Include="Views\Books\Unavailable.cshtml" />
     <Content Include="Views\BookFiles\History.cshtml" />

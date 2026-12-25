@@ -2,7 +2,7 @@
 @{
     string style = ViewBag.DownloadButton == true ? "button" : "download";
 }
-@if (User.IsInRole("Reader") || User.IsInRole("Librarian") || User.IsInRole("Admin"))
+@if (LibraryRoles.CanRead(User))
 {
     @Html.ActionLink("Скачать", "Download", "BookFiles", new { id = Model }, new { @class = style })
 }

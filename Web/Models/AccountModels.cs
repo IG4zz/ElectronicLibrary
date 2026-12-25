@@ -5,9 +5,28 @@ using System.Web.Mvc;
 
 namespace ElectronicLibrary.Models
 {
+    public static class LibraryRoles
+    {
+        public const string Reader = "Reader";
+        public const string Librarian = "Librarian";
+        public const string Admin = "Admin";
+        public const string Managers = Librarian + "," + Admin;
+        public const string Members = Reader + "," + Managers;
+
+        public static bool CanManage(System.Security.Principal.IPrincipal user)
+        {
+            return user.IsInRole(Librarian) || user.IsInRole(Admin);
+        }
+
+        public static bool CanRead(System.Security.Principal.IPrincipal user)
+        {
+            return user.IsInRole(Reader) || CanManage(user);
+        }
+    }
+
     public class UserRolesModel
     {
-        public static readonly string[] All = { "Reader", "Librarian", "Admin" };
+        public static readonly string[] All = { LibraryRoles.Reader, LibraryRoles.Librarian, LibraryRoles.Admin };
         public string Id { get; set; }
         public string UserName { get; set; }
         public List<string> Roles { get; set; }
@@ -17,9 +36,9 @@ namespace ElectronicLibrary.Models
         {
             switch (role)
             {
-                case "Admin": return "Администратор";
-                case "Librarian": return "Библиотекарь";
-                case "Reader": return "Читатель";
+                case LibraryRoles.Admin: return "Администратор";
+                case LibraryRoles.Librarian: return "Библиотекарь";
+                case LibraryRoles.Reader: return "Читатель";
                 default: return role;
             }
         }

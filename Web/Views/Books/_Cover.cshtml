@@ -1,10 +1,8 @@
-@model Book
-@if (Model.CoverImage != null && Model.CoverImage.Length > 0)
+@model BookCard
+@if (Model.HasCover)
 {
-    var type = Model.CoverImage[0] == 137 ? "image/png" : "image/jpeg";
-    var source = "data:" + type + ";base64," + Convert.ToBase64String(Model.CoverImage);
     <span class="cover art" aria-hidden="true">
-        <img src="@source" alt="" />
+        <img src="@Url.Action("Index", "Covers", new { id = Model.Id })" alt="" />
     </span>
 }
 else

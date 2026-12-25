@@ -8,6 +8,9 @@ namespace ElectronicLibrary.Models
 {
     public class Book : IValidatableObject
     {
+        public const int MaxCoverMb = 1;
+        public const int MaxCoverSide = 4000;
+
         public int Id { get; set; }
 
         [Display(Name = "Название")]
@@ -32,10 +35,13 @@ namespace ElectronicLibrary.Models
             get { return SplitGenres(Genre); }
             set
             {
-                var names = (value ?? new string[0]).SelectMany(SplitGenres)
-                    .Distinct(StringComparer.CurrentCultureIgnoreCase).OrderBy(name => name);
-                Genre = string.Join(", ", names);
+                Genre = string.Join(", ", GenreNames((value ?? new string[0]).SelectMany(SplitGenres)));
             }
+        }
+
+        public static string[] GenreNames(IEnumerable<string> names)
+        {
+            return names.Distinct(StringComparer.CurrentCultureIgnoreCase).OrderBy(name => name).ToArray();
         }
 
         public static string[] SplitGenres(string text)
@@ -73,6 +79,30 @@ namespace ElectronicLibrary.Models
             if (Year < 1 || Year > DateTime.Today.Year)
                 yield return new ValidationResult("Введите год от 1 до " + DateTime.Today.Year + ".",
                     new[] { nameof(Year) });
+        }
+    }
+
+    public class BookRating
+    {
+        public double? Average { get; set; }
+    }
+
+    // В каталог передаются только поля карточки, без самих изображений.
+    public class BookCard
+    {
+        public int Id { get; set; }
+        public string Title { get; set; }
+        public string Author { get; set; }
+        public string Genre { get; set; }
+        public int? Year { get; set; }
+        public string Publisher { get; set; }
+        public int? Cover { get; set; }
+        public bool HasCover { get; set; }
+        public BookRating Rating { get; set; }
+
+        public static BookCard ForCover(Book book)
+        {
+            return new BookCard { Id = book.Id, Title = book.Title, HasCover = book.CoverImage?.Length > 0 };
         }
     }
 }

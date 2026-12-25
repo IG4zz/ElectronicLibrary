@@ -17,8 +17,8 @@
                     <span>
                         @UserRolesModel.Caption(role)
                         <small>
-                            @if (role == "Reader") { <text>Скачивает книги, оценивает файлы и видит свои скачивания.</text> }
-                            else if (role == "Librarian") { <text>Имеет права читателя и управляет книгами и файлами.</text> }
+                            @if (role == LibraryRoles.Reader) { <text>Скачивает книги, оценивает файлы и видит свои скачивания.</text> }
+                            else if (role == LibraryRoles.Librarian) { <text>Имеет права читателя и управляет книгами и файлами.</text> }
                             else { <text>Имеет все права библиотекаря и назначает роли пользователям.</text> }
                         </small>
                     </span>

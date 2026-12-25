@@ -4,11 +4,11 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>@ViewBag.Title · Электронная библиотека</title>
-    <link rel="stylesheet" href="@Url.Content("~/Content/site.css?v=4.10")" />
+    <link rel="stylesheet" href="@Url.Content("~/Content/site.css?v=4.15")" />
 </head>
 <body>
     <header>
-        <div class="wrap bar @(User.IsInRole("Admin") ? "admin-bar" : "")">
+        <div class="wrap bar @(User.IsInRole(LibraryRoles.Admin) ? "admin-bar" : "")">
             <a class="brand" href="@Url.Action("Index", "Books")">
                 <svg viewBox="0 0 42 38" aria-hidden="true">
                     <path fill="currentColor" d="M1 7l4 1v21q8 0 15 6Q10 32 1 33zM41 7l-4 1v21q-8 0-15 6 10-3 19-2zM7 3q7 0 13 5v24q-6-5-13-5zM35 3q-7 0-13 5v24q6-5 13-5z"/>
@@ -21,14 +21,14 @@
                 <button aria-label="Найти" title="Найти">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="M16 16l5 5"/></svg>
                 </button>
-                <input type="search" name="q" value="@ViewBag.Query" placeholder="@(User.IsInRole("Admin") ? "Название или автор" : "Поиск по названию или автору")" aria-label="Название или автор" maxlength="160" />
+                <input type="search" name="q" value="@ViewBag.Query" placeholder="@(User.IsInRole(LibraryRoles.Admin) ? "Название или автор" : "Поиск по названию или автору")" aria-label="Название или автор" maxlength="160" />
                 @if (ViewBag.List == true) { <input type="hidden" name="list" value="true" /> }
                 @if (ViewBag.Sort != null) { <input type="hidden" name="sort" value="@ViewBag.Sort" /> }
                 @if (ViewBag.Rating != null) { <input type="hidden" name="rating" value="@ViewBag.Rating" /> }
                 @if (ViewBag.Format != null) { <input type="hidden" name="format" value="@ViewBag.Format" /> }
                 @if (ViewBag.Genre != null) { <input type="hidden" name="genre" value="@ViewBag.Genre" /> }
             </form>
-            if (User.IsInRole("Librarian") || User.IsInRole("Admin"))
+            if (LibraryRoles.CanManage(User))
             {
                 <a class="button add" href="@Url.Action("Create", "Books")">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>
@@ -38,12 +38,18 @@
             <nav class="session" aria-label="Учётная запись">
                 @if (Request.IsAuthenticated)
                 {
-                    @Html.ActionLink("Мои скачивания", "History", "BookFiles", null, new { @class = "files-link" })
-                    if (User.IsInRole("Admin"))
+                    <a class="button" href="@Url.Action("History", "BookFiles")">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>
+                        Мои скачивания
+                    </a>
+                    if (User.IsInRole(LibraryRoles.Admin))
                     {
-                        @Html.ActionLink("Пользователи", "Index", "Users", null, new { @class = "files-link", title = "Управление пользователями" })
+                        <a class="button" href="@Url.Action("Index", "Users")" title="Управление пользователями">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2M16 4a4 4 0 0 1 0 8m3 3a4 4 0 0 1 3 4v2"/></svg>
+                            Пользователи
+                        </a>
                     }
-                    <span>@User.Identity.Name<small>@(User.IsInRole("Admin") ? "Администратор" : User.IsInRole("Librarian") ? "Библиотекарь" : "Читатель")</small></span>
+                    <span>@User.Identity.Name<small>@(User.IsInRole(LibraryRoles.Admin) ? "Администратор" : User.IsInRole(LibraryRoles.Librarian) ? "Библиотекарь" : "Читатель")</small></span>
                     using (Html.BeginForm("Logout", "Account", FormMethod.Post))
                     {
                         @Html.AntiForgeryToken()

@@ -66,7 +66,7 @@
         </div>
     </div>
     <div>
-        <label for="coverFile">Обложка</label> <span class="hint">JPEG или PNG, до 1 МБ</span>
+        <label for="coverFile">Обложка</label> <span class="hint">JPEG или PNG, до @Book.MaxCoverMb МБ</span>
         <input type="file" id="coverFile" name="coverFile" accept="image/jpeg,image/png" />
         @Html.ValidationMessage("coverFile")
         @if (editing && Model.CoverImage != null)
@@ -78,8 +78,8 @@
     {
         <div>
             <label for="uploads">Файлы книги</label>
-            <span class="hint" id="uploadsHint">Необязательно. PDF, EPUB, FB2, TXT. До @BookUpload.MaxFileMb МБ каждый, до @BookUpload.MaxTotalMb МБ всего</span>
-            <input type="file" id="uploads" name="uploads" multiple accept=".pdf,.epub,.fb2,.txt" aria-describedby="uploadsHint" />
+            <span class="hint" id="uploadsHint">Необязательно. @(BookUpload.FormatList). До @BookUpload.MaxFileMb МБ каждый, до @BookUpload.MaxTotalMb МБ всего</span>
+            <input type="file" id="uploads" name="uploads" multiple accept="@BookUpload.Accept" aria-describedby="uploadsHint" />
             @Html.ValidationMessage("uploads")
         </div>
     }

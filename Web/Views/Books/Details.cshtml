@@ -3,13 +3,14 @@
     ViewBag.Title = Model.Title;
 }
 <article class="panel detail">
-    <div class="shelf tone@(Model.Cover)">@Html.Partial("_Cover", Model)</div>
+    <div class="shelf tone@(Model.Cover)">@Html.Partial("_Cover", BookCard.ForCover(Model))</div>
     <div class="info">
         <h1>@Html.DisplayFor(m => m.Title)</h1>
         <p class="author">@Html.DisplayFor(m => m.Author)</p>
         <dl>
             <dt>Жанр</dt><dd>@Html.DisplayFor(m => m.Genre)</dd>
             <dt>Год публикации</dt><dd>@Html.DisplayFor(m => m.Year)</dd>
+            <dt>Средний рейтинг</dt><dd>@Html.Partial("_Rating", (BookRating)ViewBag.BookRating)</dd>
             @if (!String.IsNullOrWhiteSpace(Model.Publisher))
             {
                 <dt>Издательство</dt><dd>@Model.Publisher</dd>
@@ -24,7 +25,7 @@
             <h2>Аннотация</h2>
             <p class="description">@Html.DisplayFor(m => m.Description)</p>
         }
-        @if (User.IsInRole("Librarian") || User.IsInRole("Admin"))
+        @if (LibraryRoles.CanManage(User))
         {
             <div class="buttons">
                 @Html.ActionLink("Редактировать", "Edit", new { id = Model.Id }, new { @class = "button" })
@@ -36,7 +37,7 @@
 <section class="book-files">
     <div class="catalog-head">
         <h2>Файлы книги</h2>
-        @if (User.IsInRole("Librarian") || User.IsInRole("Admin"))
+        @if (LibraryRoles.CanManage(User))
         {
             @Html.ActionLink("Добавить файл", "Create", "BookFiles", new { bookId = Model.Id }, new { @class = "button" })
         }

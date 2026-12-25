@@ -47,7 +47,7 @@ namespace ElectronicLibrary.Controllers
                         ModelState.AddModelError("UserName", duplicate);
                         return View(input);
                     }
-                    var assigned = await users.AddToRoleAsync(user.Id, "Reader");
+                    var assigned = await users.AddToRoleAsync(user.Id, LibraryRoles.Reader);
                     if (!assigned.Succeeded)
                     {
                         ModelState.AddModelError("", "Не удалось назначить роль читателя.");
