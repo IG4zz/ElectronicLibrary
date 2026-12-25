@@ -49,6 +49,15 @@
             <label class="remove-cover">@Html.CheckBox("removeCover") Удалить текущую обложку</label>
         }
     </div>
+    if (!editing)
+    {
+        <div>
+            <label for="uploads">Файлы книги</label>
+            <span class="hint" id="uploadsHint">Необязательно. PDF, EPUB, FB2, TXT. До @BookUpload.MaxFileMb МБ каждый, до @BookUpload.MaxTotalMb МБ всего</span>
+            <input type="file" id="uploads" name="uploads" multiple accept=".pdf,.epub,.fb2,.txt" aria-describedby="uploadsHint" />
+            @Html.ValidationMessage("uploads")
+        </div>
+    }
     <div>
         @Html.LabelFor(m => m.Description) <span class="hint">Необязательно</span>
         @Html.TextAreaFor(m => m.Description, new { rows = 4, maxlength = 2000 })

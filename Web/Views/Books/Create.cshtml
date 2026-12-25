@@ -6,3 +6,19 @@
     <h1>Добавление книги</h1>
     @Html.Partial("_Form", Model)
 </section>
+<script>
+    document.getElementById('uploads').addEventListener('change', function () {
+        let total = 0;
+        this.setCustomValidity('');
+        for (const file of this.files) {
+            if (!file.size || file.size > @BookUpload.MaxFileMb * 1024 * 1024) {
+                this.setCustomValidity('Выберите непустой файл размером до @BookUpload.MaxFileMb МБ.');
+                break;
+            }
+            total += file.size;
+        }
+        if (total > @BookUpload.MaxTotalMb * 1024 * 1024)
+            this.setCustomValidity('Общий размер файлов книги не должен превышать @BookUpload.MaxTotalMb МБ.');
+        this.reportValidity();
+    });
+</script>

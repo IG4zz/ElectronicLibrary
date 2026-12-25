@@ -14,7 +14,9 @@ namespace ElectronicLibrary.Models
     public class BookUpload
     {
         public static readonly string[] Formats = { "PDF", "EPUB", "FB2", "TXT" };
-        private const int MaxSize = 10 * 1024 * 1024;
+        public const int MaxFileMb = 10;
+        public const int MaxTotalMb = 25;
+        private const int MaxSize = MaxFileMb * 1024 * 1024;
 
         [Display(Name = "Книга"), Required(ErrorMessage = "Выберите книгу.")]
         public int? BookId { get; set; }
@@ -26,7 +28,7 @@ namespace ElectronicLibrary.Models
                 return file.Id == 0 ? "Выберите файл книги." : null;
             int length = Upload.ContentLength;
             if (length < 1 || length > MaxSize)
-                return "Выберите непустой файл размером до 10 МБ.";
+                return "Выберите непустой файл размером до " + MaxFileMb + " МБ.";
 
             string name = (Upload.FileName ?? "").Split('/', '\\').Last().Trim();
             if (name.Length > 255 || name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 ||

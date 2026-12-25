@@ -71,11 +71,18 @@ namespace ElectronicLibrary.Controllers
 
         [LibraryAuthorize(Roles = "Librarian,Admin")]
         [HttpPost, ValidateAntiForgeryToken(Order = 1)]
-        public async Task<ActionResult> Create([Bind(Include = Fields)] Book book, HttpPostedFileBase coverFile)
+        public async Task<ActionResult> Create([Bind(Include = Fields)] Book book,
+            HttpPostedFileBase coverFile, HttpPostedFileBase[] uploads)
         {
             var image = ReadCover(coverFile);
+            var files = (uploads ?? new HttpPostedFileBase[0]).Where(f => f != null).ToArray();
+            ReadBookFiles(book, files);
             if (!ValidBook())
+            {
+                if (files.Length > 0 || coverFile != null)
+                    ModelState.AddModelError("", "После исправления ошибок заново выберите вложения.");
                 return View(book);
+            }
 
             book.CoverImage = image;
             db.Books.Add(book);
@@ -172,6 +179,28 @@ namespace ElectronicLibrary.Controllers
             }
             TempData["Message"] = "Книга «" + book.Title + "» удалена.";
             return RedirectToAction("Index");
+        }
+
+        private void ReadBookFiles(Book book, HttpPostedFileBase[] files)
+        {
+            if (files.Sum(f => (long)f.ContentLength) > BookUpload.MaxTotalMb * 1024 * 1024)
+            {
+                ModelState.AddModelError("uploads",
+                    "Общий размер файлов книги не должен превышать " + BookUpload.MaxTotalMb + " МБ.");
+                return;
+            }
+
+            for (int i = 0; i < files.Length; i++)
+            {
+                var file = new BookFile();
+                var error = new BookUpload { Upload = files[i] }.ReadInto(file);
+                if (error != null)
+                {
+                    ModelState.AddModelError("uploads", "Файл №" + (i + 1) + ". " + error);
+                    return;
+                }
+                book.BookFiles.Add(file);
+            }
         }
 
         private byte[] ReadCover(HttpPostedFileBase file)
