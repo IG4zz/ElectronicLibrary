@@ -114,6 +114,7 @@
     <Content Include="Global.asax" />
     <Content Include="Web.config" />
     <Content Include="Content\site.css" />
+    <Content Include="favicon.ico" />
     <Folder Include="App_Data\Covers\" />
     <Content Include="Views\Account\Register.cshtml" />
     <Content Include="Views\Users\Index.cshtml" />
@@ -125,6 +126,8 @@
     <Content Include="Views\_ViewStart.cshtml" />
     <Content Include="Views\Shared\_Layout.cshtml" />
     <Content Include="Views\Books\Index.cshtml" />
+    <Content Include="Views\Books\Archive.cshtml" />
+    <Content Include="Views\Books\ArchiveBook.cshtml" />
     <Content Include="Views\Books\Details.cshtml" />
     <Content Include="Views\Books\Create.cshtml" />
     <Content Include="Views\Books\Edit.cshtml" />
@@ -135,7 +138,6 @@
     <Content Include="Views\Books\Missing.cshtml" />
     <Content Include="Views\Books\Unavailable.cshtml" />
     <Content Include="Views\BookFiles\History.cshtml" />
-    <Content Include="Views\BookFiles\Index.cshtml" />
     <Content Include="Views\BookFiles\_List.cshtml" />
     <Content Include="Views\BookFiles\Form.cshtml" />
     <Content Include="Views\BookFiles\Details.cshtml" />
@@ -162,6 +164,13 @@
   </ProjectExtensions>
   <ItemGroup>
     <Compile Include="Migrations\202612191604043_AddRatingsAndDownloads.cs" />
+    <Compile Include="Migrations\202612252223517_AddBookArchive.cs" />
+    <Compile Include="Migrations\202612252223517_AddBookArchive.Designer.cs">
+      <DependentUpon>202612252223517_AddBookArchive.cs</DependentUpon>
+    </Compile>
+    <EmbeddedResource Include="Migrations\202612252223517_AddBookArchive.resx">
+      <DependentUpon>202612252223517_AddBookArchive.cs</DependentUpon>
+    </EmbeddedResource>
     <Compile Include="Migrations\202612191604043_AddRatingsAndDownloads.Designer.cs">
       <DependentUpon>202612191604043_AddRatingsAndDownloads.cs</DependentUpon>
     </Compile>

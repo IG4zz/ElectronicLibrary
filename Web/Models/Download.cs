@@ -29,6 +29,8 @@ namespace ElectronicLibrary.Models
         public string Author { get; set; }
         public int BookFileId { get; set; }
         public string FileName { get; set; }
+        public bool IsDeleted { get; set; }
+        public bool BookArchived { get; set; }
         public string FileType { get; set; }
         public long FileSize { get; set; }
         public DateTime DownloadedAt { get; set; }

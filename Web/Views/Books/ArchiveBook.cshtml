@@ -1,0 +1,19 @@
+@model BookDetails
+@{ ViewBag.Title = "Архивирование книги"; }
+<section class="panel editor">
+    <h1>Переместить книгу в архив?</h1>
+    <div class="preview">
+        @Html.Partial("_Cover", Model)
+        <div><h2>@Model.Title</h2>@Model.Author · @Model.Year</div>
+    </div>
+    <p>Книга исчезнет из каталога, и её файлы станут недоступны для скачивания.
+        Файлы, оценки и история скачиваний сохранятся. Вернуть книгу можно в разделе «Архив книг».</p>
+    @using (Html.BeginForm("ArchiveBook", "Books", new { id = Model.Id }, FormMethod.Post))
+    {
+        @Html.AntiForgeryToken()
+        <div class="buttons">
+            <button type="submit" class="button">Переместить в архив</button>
+            @Html.ActionLink("Отмена", "Details", new { id = Model.Id }, new { @class = "button light" })
+        </div>
+    }
+</section>

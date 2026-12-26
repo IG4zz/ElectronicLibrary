@@ -2,7 +2,7 @@
 @if (Model.HasCover)
 {
     <span class="cover art" aria-hidden="true">
-        <img src="@Url.Action("Index", "Covers", new { id = Model.Id })" alt="" />
+        <img src="@Url.Action("Index", "Covers", new { id = Model.Id, v = CoverVersion.For(Model.Id) })" loading="lazy" alt="" />
     </span>
 }
 else

@@ -6,20 +6,22 @@ using System.Security.Cryptography;
 using System.Threading.Tasks;
 using System.Web;
 using System.Web.Mvc;
+using System.Web.SessionState;
 
 namespace ElectronicLibrary.Controllers
 {
     // В отличие от персональных страниц и скачиваний обложку можно хранить в кеше браузера.
+    [SessionState(SessionStateBehavior.Disabled)]
     public class CoversController : Controller
     {
         [HttpGet]
-        public async Task<ActionResult> Index(int? id)
+        public async Task<ActionResult> Index(int? id, string v)
         {
             if (!id.HasValue) return HttpNotFound();
             byte[] image;
             using (var db = new LibraryContext())
             {
-                image = await db.Books.Where(b => b.Id == id).Select(b => b.CoverImage).SingleOrDefaultAsync();
+                image = await db.CatalogBooks.Where(b => b.Id == id).Select(b => b.CoverImage).SingleOrDefaultAsync();
             }
             if (image == null || image.Length == 0) return HttpNotFound();
 
@@ -29,7 +31,9 @@ namespace ElectronicLibrary.Controllers
                 tag = "\"" + Convert.ToBase64String(hash.ComputeHash(image)) + "\"";
 
             Response.Cache.SetCacheability(HttpCacheability.Private);
-            Response.Cache.SetMaxAge(TimeSpan.Zero);
+            // Ссылки без версии и старые адреса всегда перепроверяем.
+            bool current = v != null && v == CoverVersion.For(id.Value);
+            Response.Cache.SetMaxAge(current ? TimeSpan.FromHours(1) : TimeSpan.Zero);
             Response.Headers["ETag"] = tag;
             if (Request.Headers["If-None-Match"] == tag)
                 return new HttpStatusCodeResult(304);

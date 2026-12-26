@@ -1,5 +1,5 @@
 @model BookRating
 <span class="book-rating @(Model.Average.HasValue ? "rated" : "")" title="Средний рейтинг книги по всем оценкам файлов">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 6.5 7 1-5 5 1.2 7L12 18l-6.2 3.5 1.2-7-5-5 7-1z"/></svg>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-star"/></svg>
     @(Model.Average.HasValue ? Model.Average.Value.ToString("F1") + " из 5" : "Нет оценок")
 </span>

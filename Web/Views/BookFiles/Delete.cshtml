@@ -5,21 +5,21 @@
     <div class="preview">
         <div><h2>@Model.FileName</h2>@Model.BookTitle · @Model.FileType · @BookFileInfo.Size(Model.FileSize)</div>
     </div>
-    @if (Model.HasActivity)
+    @if (Model.DownloadCount > 0)
     {
-        <p>Удаление недоступно. Файл уже оценивали или скачивали.</p>
-        <div class="buttons">@Html.ActionLink("Вернуться к файлу", "Details", new { id = Model.Id }, new { @class = "button" })</div>
+        <p>В истории скачиваний останется пометка «Файл удалён». Скачать файл повторно будет нельзя.</p>
     }
-    else
+    @if (Model.RatingCount > 0)
     {
-        <p>Книга и остальные файлы сохранятся. Отменить удаление будет нельзя.</p>
-        using (Html.BeginForm("Delete", "BookFiles", new { id = Model.Id }, FormMethod.Post))
-        {
-            @Html.AntiForgeryToken()
-            <div class="buttons">
-                <button type="submit" class="button red">Удалить файл</button>
-                @Html.ActionLink("Отмена", "Details", new { id = Model.Id }, new { @class = "button light" })
-            </div>
-        }
+        <p>Оценки этого файла больше не будут влиять на рейтинг книги.</p>
+    }
+    <p>Книга и остальные файлы сохранятся. Отменить удаление будет нельзя.</p>
+    @using (Html.BeginForm("Delete", "BookFiles", new { id = Model.Id }, FormMethod.Post))
+    {
+        @Html.AntiForgeryToken()
+        <div class="buttons">
+            <button type="submit" class="button red">Удалить файл</button>
+            @Html.ActionLink("Отмена", "Details", new { id = Model.Id }, new { @class = "button light" })
+        </div>
     }
 </section>

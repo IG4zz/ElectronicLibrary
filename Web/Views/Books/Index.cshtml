@@ -1,17 +1,19 @@
 @using System.Web.Routing
-@model System.Collections.Generic.List<BookCard>
+@model BookCatalog
 @{
     ViewBag.Title = "Каталог книг";
-    string query = ViewBag.Query;
-    string sort = ViewBag.Sort ?? "";
-    string genre = ViewBag.Genre;
-    string[] genres = ViewBag.GenreOptions;
-    bool list = ViewBag.List;
-    string format = ViewBag.Format;
-    int? rating = ViewBag.Rating;
+    string query = Model.Query;
+    string sort = Model.Sort ?? "";
+    string genre = Model.Genre;
+    bool list = Model.List;
+    string format = Model.Format;
+    int? rating = Model.Rating;
+    var filters = new { q = query, sort, list = list ? "true" : null, format, rating, genre };
+    Func<int, string> detailsUrl = id =>
+        Url.Action("Details", new RouteValueDictionary(filters) { { "id", id } });
     Func<string, object, string> change = (key, value) =>
     {
-        var route = new RouteValueDictionary(new { q = query, sort, list, format, rating, genre });
+        var route = new RouteValueDictionary(filters);
         route[key] = value;
         return Url.Action("Index", route);
     };
@@ -26,12 +28,16 @@
     };
 }
 <div class="catalog-head catalog-toolbar">
-    <h1>Каталог книг <span class="count">@Model.Count</span></h1>
+    <h1>Каталог книг <span class="count">@Model.Books.Count</span></h1>
+    @if (manage)
+    {
+        @Html.ActionLink("Архив книг", "Archive", null, new { @class = "button light archive-link" })
+    }
     <div class="tools">
         <details class="sort format">
             <summary>
                 @(format ?? "Все форматы")
-                <svg class="down" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                <svg class="down" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-down"/></svg>
             </summary>
             <div class="menu">
                 <a class="@(format == null ? "chosen" : "")" href="@change("format", null)">Все форматы</a>
@@ -42,10 +48,10 @@
             </div>
         </details>
         <details class="sort rating-filter">
-            <summary title="Фильтр по среднему рейтингу отдельного файла">
-                <svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 6.5 7 1-5 5 1.2 7L12 18l-6.2 3.5 1.2-7-5-5 7-1z"/></svg>
+            <summary title="Фильтр по среднему рейтингу книги">
+                <svg class="star" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-star"/></svg>
                 @ratings[rating ?? 0]
-                <svg class="down" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                <svg class="down" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-down"/></svg>
             </summary>
             <div class="menu">
                 @for (int i = 0; i <= 5; i++)
@@ -58,11 +64,11 @@
         <details class="sort genre-filter">
             <summary aria-label="Жанр, @(genre ?? "Все жанры")">
                 <span>@(genre ?? "Все жанры")</span>
-                <svg class="down" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                <svg class="down" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-down"/></svg>
             </summary>
             <div class="menu">
                 <a class="@(genre == null ? "chosen" : "")" href="@change("genre", null)">Все жанры</a>
-                @foreach (var name in genres)
+                @foreach (var name in Model.GenreOptions)
                 {
                     <a class="@(genre == name ? "chosen" : "")" href="@change("genre", name)">@name</a>
                 }
@@ -72,7 +78,7 @@
             <summary aria-label="Сортировка, @orders[sort]">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16m-4-4 4 4 4-4M17 20V4m-4 4 4-4 4 4"/></svg>
                 @orders[sort]
-                <svg class="down" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                <svg class="down" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-down"/></svg>
             </summary>
             <div class="menu">
                 @foreach (var order in orders)
@@ -95,7 +101,7 @@
 {
     <p class="results">Поиск по запросу «@query» <a href="@change("q", null)">Сбросить</a></p>
 }
-@if (Model.Count == 0)
+@if (Model.Books.Count == 0)
 {
     <section class="panel empty">
         @if (String.IsNullOrWhiteSpace(query) && format == null && rating == null && genre == null)
@@ -114,23 +120,25 @@
 else if (list)
 {
     <div class="panel table-wrap">
-        <table>
+        <table class="catalog-table">
             <thead>
                 <tr>
-                    <th>Название</th><th>Автор</th><th>Жанр</th><th>Год</th>
+                    <th>Название</th><th>Автор</th><th>Жанр</th><th>Год</th><th>Рейтинг</th>
                     @if (manage) { <th>Действия</th> }
                 </tr>
             </thead>
             <tbody>
-            @foreach (var book in Model)
+            @foreach (var book in Model.Books)
             {
                 <tr>
-                    <td><a class="row-title" href="@Url.Action("Details", new { id = book.Id })">@Html.Partial("_Cover", book) @book.Title</a></td>
+                    <td><a class="row-title" href="@detailsUrl(book.Id)">@Html.Partial("_Cover", book) @book.Title</a></td>
                     <td>@book.Author</td><td>@book.Genre</td><td>@book.Year</td>
+                    <td>@Html.Partial("_Rating", book.Rating)</td>
                     @if (manage)
                     {
                         <td class="row-actions">
                             @Html.ActionLink("Изменить", "Edit", new { id = book.Id })
+                            @Html.ActionLink("В архив", "ArchiveBook", new { id = book.Id })
                             @Html.ActionLink("Удалить", "Delete", new { id = book.Id })
                         </td>
                     }
@@ -143,10 +151,10 @@ else if (list)
 else
 {
     <div class="grid">
-        @foreach (var book in Model)
+        @foreach (var book in Model.Books)
         {
             <article class="card">
-                <a class="book-link" href="@Url.Action("Details", new { id = book.Id })">
+                <a class="book-link" href="@detailsUrl(book.Id)">
                     <div class="shelf tone@(book.Cover)">@Html.Partial("_Cover", book)</div>
                     <h2>@book.Title</h2>
                     <p>@book.Author
@@ -174,8 +182,9 @@ else
                                 <svg viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="3.5" d="M5 12h.1M12 12h.1M19 12h.1"/></svg>
                             </summary>
                             <div class="menu">
-                                @Html.ActionLink("Подробнее", "Details", new { id = book.Id })
+                                <a href="@detailsUrl(book.Id)">Подробнее</a>
                                 @Html.ActionLink("Изменить", "Edit", new { id = book.Id })
+                                @Html.ActionLink("В архив", "ArchiveBook", new { id = book.Id })
                                 @Html.ActionLink("Удалить", "Delete", new { id = book.Id })
                             </div>
                         </details>

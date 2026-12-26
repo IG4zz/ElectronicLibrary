@@ -17,6 +17,13 @@ namespace ElectronicLibrary.Controllers
             base.OnResultExecuting(context);
         }
 
+        protected ActionResult Missing(int? id)
+        {
+            Response.StatusCode = id.HasValue ? 404 : 400;
+            Response.TrySkipIisCustomErrors = true;
+            return View("Missing");
+        }
+
         protected static bool IsForeignKeyError(DbUpdateException ex)
         {
             return (ex.GetBaseException() as SqlException)?.Number == 547;

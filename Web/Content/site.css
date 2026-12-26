@@ -242,25 +242,89 @@ dd { margin: 0; font-weight: 600; }
 .files td:nth-child(3) { white-space: nowrap; }
 .files td:first-child { width: 42%; }
 .format summary { justify-content: space-between; min-width: 145px; }
-.session { display: flex; align-items: center; gap: 18px; font-size: 15px; }
-.session span { font-weight: 600; max-width: 175px; }
-.session small { display: block; color: var(--muted); font-weight: 400; }
 .account { max-width: 490px; }
 .account .buttons { gap: 20px; }
 .account .validation-summary-valid { display: none; }
 .account ul { margin: 0; padding: 0; list-style: none; }
-.bar .search { min-width: 0; }
-.bar .search input { min-width: 0; }
-.bar .add, .bar .brand, .session { flex-shrink: 0; }
 .files .download { font-weight: 600; }
+
+/* Шапка и навигация */
+.session { display: flex; align-items: center; gap: 18px; font-size: 15px; }
+.session span { font-weight: 600; max-width: 175px; }
+.session small { display: block; color: var(--muted); font-weight: 400; }
+.bar .search, .bar .search input { min-width: 0; }
+.bar .add, .bar .brand, .session { flex-shrink: 0; }
+.admin-bar .search { flex: 1; }
+@media (min-width: 1151px) {
+    .admin-bar, .admin-bar .session { gap: 14px; }
+    .admin-bar .session span { max-width: 122px; }
+}
+@media (min-width: 1151px) and (max-width: 1450px) {
+    .bar, .session { gap: 10px; }
+    .bar .brand { font-size: 20px; }
+    .bar .button { padding: 0 12px; gap: 6px; }
+}
+@media (min-width: 611px) and (max-width: 1320px) {
+    .admin-bar .session span { margin-left: auto; }
+}
 @media (max-width: 1150px) {
     .bar { flex-wrap: wrap; padding: 15px 0; gap: 14px; }
     .bar .search { order: 3; width: 100%; }
 }
 @media (max-width: 1080px) {
-    .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
     .brand { font-size: 21px; }
     .search { width: 35%; }
+}
+@media (min-width: 951px) and (max-width: 1320px) {
+    .admin-bar { flex-wrap: wrap; padding: 15px 0; gap: 14px; }
+    .admin-bar .search { order: 0; flex: 1 0 50%; }
+    .admin-bar .session { flex: 1; }
+}
+@media (max-width: 950px) {
+    .admin-bar .search { flex: 1 0 100%; }
+    .admin-bar .session { width: 100%; }
+}
+@media (min-width: 611px) and (max-width: 750px) {
+    .admin-bar .session { gap: 10px; }
+    .admin-bar .session .button { padding: 0 10px; gap: 6px; white-space: nowrap; }
+}
+@media (max-width: 610px) {
+    .brand { font-size: 16px; width: 155px; gap: 7px; line-height: 1.15; overflow-wrap: normal; }
+    .brand svg { width: 32px; }
+    .session { width: 100%; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .session span { max-width: 65%; }
+    .session .button { min-height: 38px; padding: 0 12px; }
+    .session .files-link, .session form { order: 2; }
+    .session .downloads { order: 3; flex-basis: 100%; }
+
+    /* В одной строке размещаются имя, добавление книги и выход. */
+    .manager-bar { gap: 8px; }
+    .manager-bar .brand { width: 100%; }
+    .manager-bar .session { display: contents; }
+    .manager-bar .session span { flex: 1 0 90px; max-width: none; }
+    .add { order: 1; gap: 5px; font-size: 14px; padding: 0 10px; min-height: 40px; }
+    .manager-bar .session .button { min-height: 40px; }
+    .admin-bar .session > a { order: 3; flex: 1 0 calc(50% - 4px); padding: 0 6px; gap: 5px; font-size: 14px; }
+    .manager-bar .search { order: 4; }
+}
+@media (max-width: 420px) {
+    .session .files-link { font-size: 14px; }
+}
+@media (max-width: 370px) {
+    .bar { gap: 8px; }
+    .brand { font-size: 15px; width: 145px; }
+    .brand svg { width: 26px; }
+    .add svg, .admin-bar .session svg { display: none; }
+    .add, .manager-bar .session button { padding: 0 7px; font-size: 13px; }
+}
+
+/* Каталог и формы */
+@media (min-width: 951px) and (max-width: 1100px) {
+    .catalog-table th, .catalog-table td { padding-inline: 9px; }
+    .catalog-table .row-title { gap: 10px; }
+}
+@media (max-width: 1080px) {
+    .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
     .cover { width: 138px; }
 }
 @media (max-width: 950px) {
@@ -275,7 +339,7 @@ dd { margin: 0; font-weight: 600; }
     td { padding: 0; max-width: none; border: 0; }
     td:first-child, td:nth-child(2), td:last-child { grid-column: 1 / -1; }
     td:nth-child(2), td:nth-child(3), td:nth-child(4) { color: var(--muted); font-size: 14px; }
-    .row-actions { margin-top: 6px; }
+    .row-actions { margin-top: 6px; white-space: normal; }
     .row-actions a { margin: 0 16px 0 0; }
 }
 @media (max-width: 850px) {
@@ -287,24 +351,15 @@ dd { margin: 0; font-weight: 600; }
 }
 @media (max-width: 610px) {
     .wrap { width: 92%; }
-    .session { width: 100%; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-    .session span { max-width: 65%; }
-    .session .button { min-height: 38px; padding: 0 12px; }
-    .bar:not(.admin-bar) .session:has(span) > a.button { order: 4; flex-basis: 100%; }
     .files .row-actions { white-space: normal; display: flex; flex-wrap: wrap; gap: 10px 14px; }
     .files .row-actions a { margin: 0; }
     .account .buttons { justify-content: center; gap: 12px; }
-    .brand { font-size: 16px; width: 155px; gap: 7px; line-height: 1.15; overflow-wrap: normal; }
-    .brand svg { width: 32px; }
-    .add { gap: 5px; font-size: 14px; padding: 0 10px; min-height: 40px; }
     .catalog-head { align-items: stretch; flex-direction: column; gap: 16px; margin-bottom: 16px; }
     .tools { display: grid; grid-template-columns: 1fr auto; gap: 10px; }
     .tools .sort summary { justify-content: space-between; font-size: 14px; padding: 0 9px; gap: 6px; }
     .tools .rating-filter .menu, .tools .order-by .menu { right: 0; left: auto; }
     .tools .format summary { min-width: 0; }
     .tools .rating-filter .star { display: none; }
-    .session .files-link { order: 2; }
-    .session form { order: 3; }
     .history .files-link { font-size: 14px; }
     .files tr { gap: 8px; }
     .files td:nth-child(4) { white-space: normal; text-align: right; }
@@ -331,17 +386,11 @@ dd { margin: 0; font-weight: 600; }
 @media (max-width: 370px) {
     .catalog-toolbar h1 { font-size: 24px; display: flex; align-items: center; gap: 5px; }
     .catalog-toolbar .count { font-size: 14px; min-width: 26px; padding: 0 5px; }
-    .add svg { display: none; }
-    .brand { font-size: 15px; width: 145px; }
-    .brand svg { width: 26px; }
-    .add { padding: 0 7px; font-size: 13px; }
     .tools { gap: 5px; }
     .sort summary { gap: 4px; padding: 0 7px; font-size: 14px; }
-    .bar { gap: 8px; }
     .grid { grid-template-columns: 1fr; }
     .card .cover { width: 126px; }
 }
-
 .file-stats { display: block; font-size: 14px; color: var(--muted); margin-top: 3px; }
 .history .book-caption { display: block; text-decoration: none; }
 .history .file-type { display: inline-block; margin: 4px; }
@@ -370,6 +419,7 @@ dd { margin: 0; font-weight: 600; }
     .tools .modes { position: absolute; right: 0; top: 0; }
 }
 @media (min-width: 611px) and (max-width: 880px) {
+    .catalog-toolbar .archive-link { margin-right: 98px; }
     .tools { gap: 4px; }
     .tools .sort:not(.format) summary svg:first-child { display: none; }
     .tools .sort summary { font-size: 13px; padding: 0 5px; }
@@ -380,11 +430,8 @@ dd { margin: 0; font-weight: 600; }
     .tools .sort summary { font-size: 13px; padding: 0 6px; gap: 4px; }
     .tools .sort .down { margin-left: 0; }
     .tools .sort:not(.format) summary svg:first-child { display: none; }
-    .session .files-link { font-size: 14px; }
     .vote .button { width: 100%; }
 }
-
-.admin-bar .search { flex: 1; }
 .users .file-type { display: inline-block; margin: 3px 4px 3px 0; }
 .role-editor { max-width: 620px; }
 .role-editor fieldset { margin: 0; padding: 0; min-width: 0; border: 0; }
@@ -404,42 +451,3 @@ dd { margin: 0; font-weight: 600; }
 .role-editor small, .role-note { display: block; color: var(--muted); font-weight: 400; font-size: 14px; }
 .role-editor .validation-summary-valid { display: none; }
 .role-editor ul { margin: 0; padding: 0; list-style: none; }
-@media (min-width: 1151px) {
-    .admin-bar, .admin-bar .session { gap: 14px; }
-    .admin-bar .session span { max-width: 122px; }
-}
-@media (min-width: 1151px) and (max-width: 1450px) {
-    .bar, .session { gap: 10px; }
-    .bar .brand { font-size: 20px; }
-    .bar .button { padding: 0 12px; gap: 6px; }
-}
-@media (min-width: 951px) and (max-width: 1320px) {
-    .admin-bar { flex-wrap: wrap; padding: 15px 0; gap: 14px; }
-    .admin-bar .search { order: 0; flex: 1 0 50%; }
-    .admin-bar .session { flex: 1; }
-    .admin-bar .session span { margin-left: auto; }
-}
-@media (max-width: 950px) {
-    .admin-bar .search { flex: 1 0 100%; }
-    .admin-bar .session { width: 100%; }
-    .admin-bar .session span { margin-left: auto; }
-}
-@media (min-width: 611px) and (max-width: 750px) {
-    .admin-bar .session { gap: 10px; }
-    .admin-bar .session .button { padding: 0 10px; gap: 6px; white-space: nowrap; }
-}
-@media (max-width: 610px) {
-    .bar:has(.add) { gap: 8px; }
-    .bar:has(.add) .brand { width: 100%; }
-    .bar:has(.add) .session { display: contents; }
-    .bar:has(.add) .session span { flex: 1 0 90px; margin: 0; max-width: none; }
-    .bar .add { order: 1; }
-    .bar:has(.add) .session form { order: 2; }
-    .bar:has(.add) .session .button { min-height: 40px; }
-    .admin-bar .session > a { order: 3; flex: 1 0 calc(50% - 4px); padding: 0 6px; gap: 5px; font-size: 14px; }
-    .bar:has(.add) .search { order: 5; }
-}
-@media (max-width: 370px) {
-    .admin-bar .session svg { display: none; }
-    .bar:has(.add) .session button { padding: 0 7px; font-size: 13px; }
-}

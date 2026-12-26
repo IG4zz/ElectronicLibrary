@@ -17,10 +17,6 @@ else
                     <td>
                         @Html.ActionLink(file.FileName, "Details", "BookFiles", new { id = file.Id }, new { @class = "row-title" })
                         <span class="file-stats">@file.RatingText@(file.RatingCount == 0 ? "" : " из 5 · Оценок " + file.RatingCount) · Скачиваний @file.DownloadCount</span>
-                        @if (ViewBag.Files == null)
-                        {
-                            @Html.ActionLink(file.BookTitle, "Details", "Books", new { id = file.BookId }, new { @class = "book-caption" })
-                        }
                     </td>
                     <td><span class="file-type">@file.FileType</span></td>
                     <td>@BookFileInfo.Size(file.FileSize)</td>
@@ -29,11 +25,11 @@ else
                         @Html.Partial("~/Views/BookFiles/_Download.cshtml", file.Id)
                         @if (LibraryRoles.CanManage(User))
                         {
-                            @Html.ActionLink("Изменить", "Edit", "BookFiles", new { id = file.Id }, null)
                             if (!file.HasActivity)
                             {
-                                @Html.ActionLink("Удалить", "Delete", "BookFiles", new { id = file.Id }, new { @class = "danger" })
+                                @Html.ActionLink("Изменить", "Edit", "BookFiles", new { id = file.Id }, null)
                             }
+                            @Html.ActionLink("Удалить", "Delete", "BookFiles", new { id = file.Id }, new { @class = "danger" })
                         }
                     </td>
                 </tr>

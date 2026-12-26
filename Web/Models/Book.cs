@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
@@ -12,6 +13,9 @@ namespace ElectronicLibrary.Models
         public const int MaxCoverSide = 4000;
 
         public int Id { get; set; }
+
+        [ConcurrencyCheck]
+        public bool IsArchived { get; set; }
 
         [Display(Name = "Название")]
         [Required(ErrorMessage = "Введите название книги.")]
@@ -82,6 +86,23 @@ namespace ElectronicLibrary.Models
         }
     }
 
+    // В памяти храним только версии адресов. После перезапуска у обложек будут новые адреса.
+    public static class CoverVersion
+    {
+        private static readonly ConcurrentDictionary<int, string> Versions = new ConcurrentDictionary<int, string>();
+
+        public static string For(int bookId)
+        {
+            return Versions.GetOrAdd(bookId, id => Guid.NewGuid().ToString("N"));
+        }
+
+        public static void Reset(int bookId)
+        {
+            string previous;
+            Versions.TryRemove(bookId, out previous);
+        }
+    }
+
     public class BookRating
     {
         public double? Average { get; set; }
@@ -99,10 +120,24 @@ namespace ElectronicLibrary.Models
         public int? Cover { get; set; }
         public bool HasCover { get; set; }
         public BookRating Rating { get; set; }
+    }
 
-        public static BookCard ForCover(Book book)
-        {
-            return new BookCard { Id = book.Id, Title = book.Title, HasCover = book.CoverImage?.Length > 0 };
-        }
+    public class BookDetails : BookCard
+    {
+        public string Description { get; set; }
+        public string Isbn { get; set; }
+        public List<BookFileInfo> Files { get; set; }
+    }
+
+    public class BookCatalog
+    {
+        public List<BookCard> Books { get; set; }
+        public string Query { get; set; }
+        public string Sort { get; set; }
+        public bool List { get; set; }
+        public string Format { get; set; }
+        public int? Rating { get; set; }
+        public string Genre { get; set; }
+        public string[] GenreOptions { get; set; }
     }
 }

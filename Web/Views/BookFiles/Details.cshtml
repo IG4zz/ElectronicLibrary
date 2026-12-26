@@ -27,7 +27,7 @@
                     {
                         <label title="@i из 5">
                             <input type="radio" name="value" value="@i" checked="@(mine == i)" required aria-label="@i из 5" />
-                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 6.5 7 1-5 5 1.2 7L12 18l-6.2 3.5 1.2-7-5-5 7-1z"/></svg>
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-star"/></svg>
                         </label>
                     }
                 </div>
@@ -44,12 +44,12 @@
         @Html.Partial("_Download", Model.Id)
         @if (LibraryRoles.CanManage(User))
         {
-            @Html.ActionLink("Редактировать", "Edit", new { id = Model.Id }, new { @class = "button light" })
             if (!Model.HasActivity)
             {
-                @Html.ActionLink("Удалить", "Delete", new { id = Model.Id }, new { @class = "button light danger" })
+                @Html.ActionLink("Редактировать", "Edit", new { id = Model.Id }, new { @class = "button light" })
             }
+            @Html.ActionLink("Удалить", "Delete", new { id = Model.Id }, new { @class = "button light danger" })
         }
-        @Html.ActionLink("Все файлы", "Index", null, new { @class = "files-link" })
+        @Html.ActionLink("К книге", "Details", "Books", new { id = Model.BookId }, new { @class = "files-link" })
     </div>
 </section>

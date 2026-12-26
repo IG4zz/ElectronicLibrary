@@ -1,15 +1,40 @@
+@{
+    var catalog = Model as BookCatalog;
+    var catalogUrl = Url.Action("Index", "Books");
+    if (Model is BookDetails)
+    {
+        var filters = new System.Web.Routing.RouteValueDictionary();
+        foreach (var key in new[] { "q", "sort", "list", "format", "rating", "genre" })
+        {
+            if (!String.IsNullOrEmpty(Request.QueryString[key]))
+            {
+                filters[key] = Request.QueryString[key];
+            }
+        }
+        catalogUrl = Url.Action("Index", "Books", filters);
+    }
+    bool admin = User.IsInRole(LibraryRoles.Admin);
+    bool manage = LibraryRoles.CanManage(User);
+}
 <!doctype html>
 <html lang="ru">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>@ViewBag.Title · Электронная библиотека</title>
-    <link rel="stylesheet" href="@Url.Content("~/Content/site.css?v=4.15")" />
+    <link rel="icon" href="@Url.Content("~/favicon.ico")" type="image/x-icon" />
+    <link rel="stylesheet" href="@Url.Content("~/Content/site.css?v=4.18")" />
 </head>
 <body>
+    <svg aria-hidden="true" style="display:none">
+        <defs>
+            <path id="icon-star" d="M12 2l3 6.5 7 1-5 5 1.2 7L12 18l-6.2 3.5 1.2-7-5-5 7-1z" />
+            <path id="icon-down" d="M6 9l6 6 6-6" />
+        </defs>
+    </svg>
     <header>
-        <div class="wrap bar @(User.IsInRole(LibraryRoles.Admin) ? "admin-bar" : "")">
-            <a class="brand" href="@Url.Action("Index", "Books")">
+        <div class="wrap bar @(admin ? "admin-bar" : "") @(manage ? "manager-bar" : "")">
+            <a class="brand" href="@catalogUrl">
                 <svg viewBox="0 0 42 38" aria-hidden="true">
                     <path fill="currentColor" d="M1 7l4 1v21q8 0 15 6Q10 32 1 33zM41 7l-4 1v21q-8 0-15 6 10-3 19-2zM7 3q7 0 13 5v24q-6-5-13-5zM35 3q-7 0-13 5v24q6-5 13-5z"/>
                 </svg>
@@ -21,14 +46,17 @@
                 <button aria-label="Найти" title="Найти">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="M16 16l5 5"/></svg>
                 </button>
-                <input type="search" name="q" value="@ViewBag.Query" placeholder="@(User.IsInRole(LibraryRoles.Admin) ? "Название или автор" : "Поиск по названию или автору")" aria-label="Название или автор" maxlength="160" />
-                @if (ViewBag.List == true) { <input type="hidden" name="list" value="true" /> }
-                @if (ViewBag.Sort != null) { <input type="hidden" name="sort" value="@ViewBag.Sort" /> }
-                @if (ViewBag.Rating != null) { <input type="hidden" name="rating" value="@ViewBag.Rating" /> }
-                @if (ViewBag.Format != null) { <input type="hidden" name="format" value="@ViewBag.Format" /> }
-                @if (ViewBag.Genre != null) { <input type="hidden" name="genre" value="@ViewBag.Genre" /> }
+                <input type="search" name="q" value="@(catalog == null ? null : catalog.Query)" placeholder="@(admin ? "Название или автор" : "Поиск по названию или автору")" aria-label="Название или автор" maxlength="160" />
+                @if (catalog != null)
+                {
+                    if (catalog.List) { <input type="hidden" name="list" value="true" /> }
+                    if (catalog.Sort != null) { <input type="hidden" name="sort" value="@catalog.Sort" /> }
+                    if (catalog.Rating != null) { <input type="hidden" name="rating" value="@catalog.Rating" /> }
+                    if (catalog.Format != null) { <input type="hidden" name="format" value="@catalog.Format" /> }
+                    if (catalog.Genre != null) { <input type="hidden" name="genre" value="@catalog.Genre" /> }
+                }
             </form>
-            if (LibraryRoles.CanManage(User))
+            if (manage)
             {
                 <a class="button add" href="@Url.Action("Create", "Books")">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>
@@ -38,18 +66,18 @@
             <nav class="session" aria-label="Учётная запись">
                 @if (Request.IsAuthenticated)
                 {
-                    <a class="button" href="@Url.Action("History", "BookFiles")">
+                    <a class="button downloads" href="@Url.Action("History", "BookFiles")">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>
                         Мои скачивания
                     </a>
-                    if (User.IsInRole(LibraryRoles.Admin))
+                    if (admin)
                     {
                         <a class="button" href="@Url.Action("Index", "Users")" title="Управление пользователями">
                             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2M16 4a4 4 0 0 1 0 8m3 3a4 4 0 0 1 3 4v2"/></svg>
                             Пользователи
                         </a>
                     }
-                    <span>@User.Identity.Name<small>@(User.IsInRole(LibraryRoles.Admin) ? "Администратор" : User.IsInRole(LibraryRoles.Librarian) ? "Библиотекарь" : "Читатель")</small></span>
+                    <span>@User.Identity.Name<small>@(admin ? "Администратор" : manage ? "Библиотекарь" : "Читатель")</small></span>
                     using (Html.BeginForm("Logout", "Account", FormMethod.Post))
                     {
                         @Html.AntiForgeryToken()
@@ -74,7 +102,7 @@
         }
         @if (ViewBag.Unavailable != true && ((string)ViewContext.RouteData.Values["action"] != "Index" || (string)ViewContext.RouteData.Values["controller"] != "Books"))
         {
-            <a class="back" href="@Url.Action("Index", "Books")">
+            <a class="back" href="@catalogUrl">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M11 5l-7 7 7 7"/></svg>
                 В каталог
             </a>

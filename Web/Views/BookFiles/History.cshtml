@@ -22,16 +22,43 @@ else
             {
                 <tr>
                     <td>
-                        @Html.ActionLink(entry.BookTitle, "Details", "Books", new { id = entry.BookId }, new { @class = "row-title" })
+                        @if (entry.BookArchived)
+                        {
+                            <span class="row-title">@entry.BookTitle</span>
+                        }
+                        else
+                        {
+                            @Html.ActionLink(entry.BookTitle, "Details", "Books", new { id = entry.BookId }, new { @class = "row-title" })
+                        }
                         <span class="book-caption">@entry.Author</span>
                     </td>
                     <td>
-                        @Html.ActionLink(entry.FileName, "Details", new { id = entry.BookFileId }, new { @class = "files-link" })
+                        @if (entry.IsDeleted || entry.BookArchived)
+                        {
+                            @entry.FileName
+                        }
+                        else
+                        {
+                            @Html.ActionLink(entry.FileName, "Details", new { id = entry.BookFileId }, new { @class = "files-link" })
+                        }
                         <span class="file-type">@entry.FileType</span>
                     </td>
                     <td>@BookFileInfo.Size(entry.FileSize)</td>
                     <td>@entry.DownloadedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm:ss")</td>
-                    <td>@Html.ActionLink("Скачать снова", "Download", new { id = entry.BookFileId }, new { @class = "files-link" })</td>
+                    <td>
+                        @if (entry.IsDeleted)
+                        {
+                            <span class="hint">Файл удалён</span>
+                        }
+                        else if (entry.BookArchived)
+                        {
+                            <span class="hint">Книга в архиве</span>
+                        }
+                        else
+                        {
+                            @Html.ActionLink("Скачать снова", "Download", new { id = entry.BookFileId }, new { @class = "files-link" })
+                        }
+                    </td>
                 </tr>
             }
             </tbody>

@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.ComponentModel.DataAnnotations;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
@@ -36,14 +35,16 @@ namespace ElectronicLibrary.Models
         public const int MaxTotalMb = 25;
         private const int MaxSize = MaxFileMb * 1024 * 1024;
 
-        [Display(Name = "Книга"), Required(ErrorMessage = "Выберите книгу.")]
-        public int? BookId { get; set; }
+        public int BookId { get; set; }
+        public string BookTitle { get; set; }
+        public string Author { get; set; }
+        public int? FileId { get; set; }
+        public string FileName { get; set; }
         public HttpPostedFileBase Upload { get; set; }
 
         public string ReadInto(BookFile file)
         {
-            if (Upload == null)
-                return file.Id == 0 ? "Выберите файл книги." : null;
+            if (Upload == null) return "Выберите файл книги.";
             int length = Upload.ContentLength;
             if (length < 1 || length > MaxSize)
                 return "Выберите непустой файл размером до " + MaxFileMb + " МБ.";

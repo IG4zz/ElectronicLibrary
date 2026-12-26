@@ -1,0 +1,39 @@
+@model List<BookCard>
+@{ ViewBag.Title = "Архив книг"; }
+<div class="catalog-head">
+    <h1>Архив книг <span class="count">@Model.Count</span></h1>
+</div>
+@if (Model.Count == 0)
+{
+    <section class="panel empty">
+        <h2>В архиве пока нет книг</h2>
+        <p>Чтобы скрыть книгу из каталога, выберите «В архив» на странице книги.</p>
+    </section>
+}
+else
+{
+    <div class="panel table-wrap">
+        <table>
+            <thead>
+                <tr><th>Название</th><th>Автор</th><th>Год</th><th>Действие</th></tr>
+            </thead>
+            <tbody>
+            @foreach (var book in Model)
+            {
+                <tr>
+                    <td><span class="row-title">@book.Title</span></td>
+                    <td>@book.Author</td>
+                    <td>@book.Year г.</td>
+                    <td>
+                        @using (Html.BeginForm("Restore", "Books", new { id = book.Id }, FormMethod.Post))
+                        {
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="button light" aria-label="Вернуть в каталог книгу «@book.Title»">Вернуть в каталог</button>
+                        }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+}

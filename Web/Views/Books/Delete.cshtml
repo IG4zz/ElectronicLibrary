@@ -1,17 +1,20 @@
-@model Book
+@model BookDetails
 @{
     ViewBag.Title = "Удаление книги";
 }
 <section class="panel editor">
-    <h1>@(ViewBag.HasFiles == true ? "Книга содержит файлы" : "Удалить книгу?")</h1>
+    <h1>@(ViewBag.HasFiles == true ? "Книгу нельзя удалить" : "Удалить книгу?")</h1>
     <div class="preview">
-        @Html.Partial("_Cover", BookCard.ForCover(Model))
+        @Html.Partial("_Cover", Model)
         <div><h2>@Model.Title</h2>@Model.Author · @Model.Year</div>
     </div>
     @if (ViewBag.HasFiles == true)
     {
-        <p>Чтобы удалить книгу, сначала перенесите её файлы к другой книге или удалите их по отдельности.</p>
-        <div class="buttons">@Html.ActionLink("К файлам книги", "Details", new { id = Model.Id }, new { @class = "button" })</div>
+        <p>С книгой связаны файлы, оценки или скачивания. Чтобы скрыть книгу из каталога и сохранить эти данные, переместите её в архив.</p>
+        <div class="buttons">
+            @Html.ActionLink("В архив", "ArchiveBook", new { id = Model.Id }, new { @class = "button" })
+            @Html.ActionLink("К книге", "Details", new { id = Model.Id }, new { @class = "button light" })
+        </div>
     }
     else
     {

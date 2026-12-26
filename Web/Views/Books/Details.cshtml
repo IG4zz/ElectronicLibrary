@@ -1,16 +1,16 @@
-@model Book
+@model BookDetails
 @{
     ViewBag.Title = Model.Title;
 }
 <article class="panel detail">
-    <div class="shelf tone@(Model.Cover)">@Html.Partial("_Cover", BookCard.ForCover(Model))</div>
+    <div class="shelf tone@(Model.Cover)">@Html.Partial("_Cover", Model)</div>
     <div class="info">
         <h1>@Html.DisplayFor(m => m.Title)</h1>
         <p class="author">@Html.DisplayFor(m => m.Author)</p>
         <dl>
             <dt>Жанр</dt><dd>@Html.DisplayFor(m => m.Genre)</dd>
             <dt>Год публикации</dt><dd>@Html.DisplayFor(m => m.Year)</dd>
-            <dt>Средний рейтинг</dt><dd>@Html.Partial("_Rating", (BookRating)ViewBag.BookRating)</dd>
+            <dt>Средний рейтинг</dt><dd>@Html.Partial("_Rating", Model.Rating)</dd>
             @if (!String.IsNullOrWhiteSpace(Model.Publisher))
             {
                 <dt>Издательство</dt><dd>@Model.Publisher</dd>
@@ -29,6 +29,7 @@
         {
             <div class="buttons">
                 @Html.ActionLink("Редактировать", "Edit", new { id = Model.Id }, new { @class = "button" })
+                @Html.ActionLink("В архив", "ArchiveBook", new { id = Model.Id }, new { @class = "button light" })
                 @Html.ActionLink("Удалить", "Delete", new { id = Model.Id }, new { @class = "button light danger" })
             </div>
         }
@@ -42,5 +43,5 @@
             @Html.ActionLink("Добавить файл", "Create", "BookFiles", new { bookId = Model.Id }, new { @class = "button" })
         }
     </div>
-    @Html.Partial("~/Views/BookFiles/_List.cshtml", (IEnumerable<BookFileInfo>)ViewBag.Files)
+    @Html.Partial("~/Views/BookFiles/_List.cshtml", Model.Files)
 </section>
